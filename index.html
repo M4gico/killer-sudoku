@@ -75,7 +75,7 @@
 
   header {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 12px; max-width: 920px; margin: 0 auto; padding: 18px 16px 8px;
+    gap: 12px; max-width: var(--gw); margin: 0 auto; padding: 18px 16px 8px;
   }
   h1 { font-size: 1.55rem; margin: 0; letter-spacing: .01em; }
   h1 span { color: var(--accent); }
@@ -89,13 +89,46 @@
   }
   .levels button:hover { color: var(--ink); }
   .levels button.active { background: var(--accent); color: var(--accent-ink); }
-
-  .game {
-    display: grid; grid-template-columns: var(--bw) 300px; gap: 24px;
-    justify-content: center; align-items: start;
-    max-width: 920px; margin: 0 auto; padding: 8px 16px 32px;
+  /* téléphone : titre + icônes sur une ligne, niveaux en pleine largeur dessous, Tutoriel en icône seule */
+  @media (max-width: 600px) {
+    header .head-right { display: contents; }
+    header h1 { margin-right: auto; }
+    header .levels { order: 1; flex-basis: 100%; }
+    header .levels button { flex: 1; padding: 8px 4px; }
+    header .tuto-btn { width: 40px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
   }
-  @media (max-width: 920px) { .game { grid-template-columns: var(--bw); gap: 14px; } }
+
+  /* Disposition : 3 colonnes (classement | plateau | pavé) sur grand écran,
+     2 colonnes (bandeau du jour en haut, classement en bas) sur écran moyen, 1 colonne sur téléphone.
+     --gw = largeur utile, partagée par l'en-tête pour que tout reste aligné.
+     body.solo (pas d'API) et le tutoriel n'ont ni classement ni bouton du jour. */
+  :root { --gw: calc(var(--bw) + 32px); }
+  .game {
+    display: grid; gap: 14px; grid-template-columns: var(--bw);
+    grid-template-areas: "daily" "play" "panel" "lb";
+    justify-content: center; align-items: start;
+    max-width: var(--gw); margin: 0 auto; padding: 8px 16px 32px;
+  }
+  #dailyBox { grid-area: daily; }
+  .play { grid-area: play; }
+  .panel { grid-area: panel; }
+  .lb-wrap { grid-area: lb; }
+  body.solo .game, body.tuto-on .game { grid-template-areas: "play" "panel"; }
+  @media (min-width: 921px) {
+    :root { --gw: calc(var(--bw) + 356px); }
+    .game { grid-template-columns: var(--bw) 300px; gap: 16px 24px; grid-template-areas: "daily daily" "play panel" "lb lb"; }
+    body.solo .game, body.tuto-on .game { grid-template-areas: "play panel"; }
+  }
+  @media (min-width: 1100px) {
+    :root { --bw: min(560px, calc(100vw - 690px)); --gw: calc(var(--bw) + 670px); }
+    .game { grid-template-columns: 290px var(--bw) 300px; grid-template-rows: auto 1fr; grid-template-areas: "daily play panel" "lb play panel"; }
+    body.solo, body.tuto-on { --bw: 560px; --gw: calc(var(--bw) + 356px); }
+    body.solo .game, body.tuto-on .game { grid-template-columns: var(--bw) 300px; grid-template-rows: auto; grid-template-areas: "play panel"; }
+    /* le classement occupe la hauteur restante de la colonne sans l'agrandir : sa liste défile */
+    .lb-wrap { position: relative; align-self: stretch; min-height: 280px; }
+    .lb-wrap > .lb-card { position: absolute; inset: 0; display: flex; flex-direction: column; }
+    .lb-card .lb { flex: 1; min-height: 0; max-height: none; }
+  }
 
   .status {
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -253,7 +286,7 @@
   body.tuto-on .t-only { display: revert !important; }
   body.tuto-on #tStatus { display: flex !important; }
   body.tuto-on .t-strip { display: flex !important; }
-  body.tuto-on main .status:not(#tStatus), body.tuto-on #board, body.tuto-on .panel > :not(#tCard) { display: none !important; }
+  body.tuto-on main .status:not(#tStatus), body.tuto-on #board, body.tuto-on .panel > :not(#tCard), body.tuto-on #dailyBox, body.tuto-on .lb-wrap { display: none !important; }
   /* écran étroit : la bulle passe sous le plateau, on réduit le plateau pour tout voir sans défiler */
   @media (max-width: 920px) { body.tuto-on { --bw: min(94vw, 560px, 50vh); } body.tuto-on .game { justify-items: center; } body.tuto-on .panel { width: max(var(--bw), min(94vw, 400px)); } }
   .t-quit { border: 0; background: var(--panel); box-shadow: var(--shadow); border-radius: 8px; padding: 6px 10px; font-size: .8rem; font-weight: 600; }
@@ -321,8 +354,6 @@
   .mistakes { font-weight: 700; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   .mistakes.danger { color: var(--err); }
 
-  details.card summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
-  details.card ul { margin: 10px 0 0; padding-left: 18px; font-size: .84rem; line-height: 1.5; color: var(--muted); }
   kbd { font-family: inherit; font-size: .75rem; background: var(--btn); border-radius: 4px; padding: 1px 5px; border: 1px solid var(--thin); }
 
   @media (max-width: 920px) {
@@ -357,32 +388,68 @@
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-  /* ---------- En ligne : pseudo, grille du jour, classements ---------- */
-  .online .muted { margin-bottom: 10px; }
-  .on-row { display: flex; gap: 8px; }
-  .on-row input {
-    flex: 1; min-width: 0; border: 1px solid var(--thin); border-radius: 10px; padding: 9px 10px;
-    font: inherit; font-size: .9rem; background: var(--cellbg); color: var(--ink);
+  /* ---------- En ligne : pseudo, grille du jour, classement ---------- */
+  .name-input {
+    display: block; width: 100%; margin-top: 8px; border: 1px solid var(--thin); border-radius: 10px; padding: 11px 12px;
+    font: inherit; font-size: 1rem; background: var(--cellbg); color: var(--ink); text-align: center;
   }
-  .on-row input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-  .on-btn { border: 0; border-radius: 10px; background: var(--btn); padding: 10px 12px; font-weight: 600; font-size: .86rem; width: 100%; }
-  .on-row .on-btn { width: auto; }
-  #onInviteRow { margin-top: 8px; }
-  .on-btn:hover { background: var(--btn-h); }
-  .on-btn.primary { background: var(--accent); color: var(--accent-ink); }
-  .on-err { color: var(--err); font-size: .82rem; margin: 6px 0 0; min-height: 1em; }
-  .on-daily {
-    width: 100%; border: 0; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; text-align: left;
-    background: var(--accent); color: var(--accent-ink); display: flex; flex-direction: column; gap: 2px;
+  .name-input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .name-box .muted { margin-top: 6px; line-height: 1.45; }
+  .name-box .row { margin-top: 6px; }
+  .name-box .row button:disabled { opacity: .6; cursor: default; }
+  .on-err { color: var(--err); font-size: .82rem; margin: 8px 0 4px; min-height: 1.1em; }
+
+  /* Bouton de la grille du jour : très visible tant qu'elle n'est pas jouée (.cta), discret ensuite */
+  .daily {
+    width: 100%; border: 0; border-radius: 14px; padding: 13px 14px; text-align: left;
+    display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px;
+    background: var(--panel); color: var(--ink); box-shadow: var(--shadow);
   }
-  .on-daily span { font-size: .78rem; opacity: .85; }
-  .on-daily:disabled { background: var(--btn); color: var(--muted); cursor: default; }
+  .daily .k { grid-column: 1; font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: var(--muted); }
+  .daily b { grid-column: 1; font-size: 1rem; }
+  .daily .s { grid-column: 1; font-size: .8rem; color: var(--muted); }
+  .daily .go { grid-column: 2; grid-row: 1 / 4; width: 34px; height: 34px; border-radius: 50%; display: none; place-items: center; background: rgba(255,255,255,.2); }
+  .daily .go svg { width: 18px; height: 18px; }
+  .daily:disabled { cursor: default; }
+  .daily.cta {
+    background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #9b4dff));
+    color: var(--accent-ink); padding: 16px 14px; animation: glow 2.6s ease-in-out infinite;
+  }
+  .daily.cta .k, .daily.cta .s { color: inherit; opacity: .85; }
+  .daily.cta b { font-size: 1.12rem; }
+  .daily.cta .go { display: grid; }
+  .daily.cta:hover { filter: brightness(1.06); }
+  .daily.cta:active { transform: scale(.99); }
+  @keyframes glow { 50% { box-shadow: var(--shadow), 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { .daily.cta { animation: none; } }
+
   body.daily-on #hintBtn, body.daily-on #restartBtn, body.daily-on #pauseBtn { opacity: .35; }
-  .lb-box { width: min(440px, 100%); text-align: left; }
-  .lb-box h2 { text-align: center; }
-  .lb-tabs { margin: 12px 0 8px; justify-content: center; flex-wrap: wrap; }
-  .lb { list-style: none; margin: 0 0 16px; padding: 0; max-height: min(50vh, 420px); overflow: auto; }
-  .lb li { display: grid; grid-template-columns: 2.2em 1fr auto; gap: 8px; align-items: baseline; padding: 7px 8px; border-radius: 8px; font-size: .92rem; }
+
+  /* Classement (colonne de gauche) */
+  .lb-card { padding: 14px 12px 10px; }
+  .lb-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; }
+  .lb-head h3 { margin: 0; }
+  .lb-live { display: flex; align-items: center; gap: 5px; font-size: .7rem; color: var(--muted); font-weight: 600; }
+  .lb-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .lb-live.off::before { background: var(--err); }
+  .lb-live.tick::before { animation: beat .6s ease; }
+  .lb-tabs { margin: 10px 0 6px; }
+  .lb-tabs button { flex: 1; padding: 4px 2px; }
+  .lb-sub { font-size: .76rem; margin: 0 2px 6px; min-height: 1.2em; }
+  .lb { position: relative; list-style: none; margin: 0; padding: 0; max-height: min(60vh, 420px); overflow: auto; }
+  .lb li { display: grid; grid-template-columns: 2em 1fr auto; gap: 6px; align-items: baseline; padding: 6px 7px; border-radius: 8px; font-size: .88rem; }
+  .lb li.top .rk { color: var(--accent); }
+  .lb-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 2px 0; border-top: 1px solid var(--thin); font-size: .8rem; color: var(--muted); }
+  .lb-foot b { color: var(--ink); }
+  .lb-foot button { border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); padding: 6px 10px; font-weight: 600; font-size: .8rem; }
+
+  /* Fenêtre Réglages */
+  .modal .set-box { width: min(420px, 100%); text-align: left; }
+  .set-box h2 { text-align: center; margin-bottom: 14px; }
+  .set-box h3 { margin: 16px 0 6px; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .set-box ul { margin: 0 0 16px; padding-left: 18px; font-size: .84rem; line-height: 1.5; color: var(--muted); }
+  #settingsBtn svg { width: 19px; height: 19px; }
+  #settingsBtn { width: 40px; height: 40px; border-radius: 50%; }
   .lb li:nth-child(odd) { background: var(--btn); }
   .lb li.me { outline: 2px solid var(--accent); outline-offset: -2px; }
   .lb .rk { color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -417,6 +484,9 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
       Tutoriel
     </button>
+    <button class="icon-btn" id="settingsBtn" title="Réglages, règles et raccourcis" aria-label="Réglages">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
     <button class="icon-btn" id="themeBtn" title="Basculer thème clair / sombre (T)" aria-label="Basculer le thème">
       <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
@@ -425,7 +495,17 @@
 </header>
 
 <main class="game">
-  <section>
+  <!-- Grille du jour : mis en avant (.cta) tant que le joueur ne l'a pas jouée -->
+  <div id="dailyBox" class="hidden">
+    <button class="daily" id="dailyBtn">
+      <span class="k" id="dailyKick">Grille du jour</span>
+      <b id="dailyTitle">Grille du jour</b>
+      <span class="s" id="dailyState">Chargement…</span>
+      <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg></span>
+    </button>
+  </div>
+
+  <section class="play">
     <div class="status">
       <span id="info">—</span>
       <div class="right">
@@ -524,52 +604,31 @@
       <button class="primary" id="newBtn">Nouvelle partie</button>
     </div>
 
-    <div class="card">
-      <h3>Options</h3>
-      <label class="opt">Montrer les erreurs (vs solution)<input type="checkbox" id="optErrors"><span class="switch"></span></label>
-      <label class="opt">Surligner les chiffres identiques<input type="checkbox" id="optSame"><span class="switch"></span></label>
-      <label class="opt">Nettoyer les notes automatiquement<input type="checkbox" id="optClean"><span class="switch"></span></label>
-      <label class="opt">Colorer les cages<input type="checkbox" id="optColors"><span class="switch"></span></label>
-      <div class="opt-row">Thème
-        <div class="seg" id="themeSeg">
-          <button data-theme="auto">Auto</button>
-          <button data-theme="light">Clair</button>
-          <button data-theme="dark">Sombre</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="card online hidden" id="onlineCard">
-      <h3>En ligne</h3>
-      <div id="onJoin">
-        <p class="muted">Choisis un pseudo pour jouer la grille du jour et apparaître dans les classements. Il reste lié à ce navigateur.</p>
-        <div class="on-row">
-          <input id="onName" maxlength="16" placeholder="Ton pseudo" autocomplete="nickname" spellcheck="false">
-          <button class="on-btn primary" id="onJoinBtn">Rejoindre</button>
-        </div>
-        <div class="on-row hidden" id="onInviteRow">
-          <input id="onInvite" maxlength="64" placeholder="Code d'invitation" autocomplete="off" spellcheck="false">
-        </div>
-        <p class="on-err" id="onErr"></p>
-      </div>
-      <div id="onMe" class="hidden">
-        <p class="muted">Joueur : <b id="onMeName"></b></p>
-        <button class="on-daily" id="onDailyBtn"><b>Grille du jour</b><span id="onDailyState">…</span></button>
-        <button class="on-btn" id="onBoardBtn">Classements</button>
-      </div>
-    </div>
-
-    <details class="card">
-      <summary>Règles &amp; raccourcis</summary>
-      <ul>
-        <li>Chaque ligne, colonne et bloc 3×3 contient les chiffres 1 à 9.</li>
-        <li>Les cases d'une cage (pointillés) totalisent le nombre indiqué, <b>sans répéter</b> de chiffre.</li>
-        <li>Astuce : chaque ligne, colonne et bloc fait 45.</li>
-        <li><kbd>1</kbd>–<kbd>9</kbd> saisir · <kbd>Suppr</kbd> effacer · flèches pour se déplacer</li>
-        <li><kbd>N</kbd> notes · <kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler · <kbd>H</kbd> indice · <kbd>P</kbd> pause · <kbd>T</kbd> thème</li>
-      </ul>
-    </details>
   </aside>
+
+  <!-- Classement : colonne de gauche sur grand écran, sous la grille sur téléphone. Mis à jour toutes les 30 s. -->
+  <div class="lb-wrap hidden" id="lbWrap">
+    <aside class="card lb-card" aria-labelledby="lbTitle">
+      <div class="lb-head">
+        <h3 id="lbTitle">Classement</h3>
+        <span class="lb-live" id="lbLive" title="Mis à jour automatiquement toutes les 30 s">auto · 30 s</span>
+      </div>
+      <div class="seg lb-tabs" id="boardTabs">
+        <button data-tab="daily">Du jour</button>
+        <button data-tab="easy">Easy</button>
+        <button data-tab="medium">Medium</button>
+        <button data-tab="hard">Hard</button>
+        <button data-tab="expert">Expert</button>
+      </div>
+      <p class="muted lb-sub" id="boardSub"></p>
+      <ol class="lb" id="boardList"></ol>
+      <div class="lb-foot">
+        <span id="lbMe" class="hidden">Joueur : <b id="onMeName"></b></span>
+        <span id="lbAnon">Pas encore de pseudo</span>
+        <button id="lbJoin">Choisir un pseudo</button>
+      </div>
+    </aside>
+  </div>
 </main>
 
 <div class="modal" id="winModal">
@@ -603,19 +662,44 @@
     </div>
   </div>
 </div>
-<div class="modal" id="boardModal">
-  <div class="box lb-box" role="dialog" aria-labelledby="boardTitle">
-    <h2 id="boardTitle">Classements</h2>
-    <div class="seg lb-tabs" id="boardTabs">
-      <button data-tab="daily">Du jour</button>
-      <button data-tab="easy">Easy</button>
-      <button data-tab="medium">Medium</button>
-      <button data-tab="hard">Hard</button>
-      <button data-tab="expert">Expert</button>
+<!-- Pseudo : proposé à l'arrivée tant que le joueur n'en a pas (fermable : on peut jouer sans classement) -->
+<div class="modal" id="nameModal">
+  <div class="box name-box" role="dialog" aria-modal="true" aria-labelledby="nameTitle">
+    <div style="font-size:2.2rem">🏆</div>
+    <h2 id="nameTitle">Choisis ton pseudo</h2>
+    <p class="muted">Pour jouer la grille du jour et apparaître au classement. Il reste lié à ce navigateur.</p>
+    <input class="name-input" id="onName" maxlength="16" placeholder="Ton pseudo" autocomplete="nickname" spellcheck="false" aria-label="Pseudo">
+    <input class="name-input hidden" id="onInvite" maxlength="64" placeholder="Code d'invitation" autocomplete="off" spellcheck="false" aria-label="Code d'invitation">
+    <p class="on-err" id="onErr" role="alert"></p>
+    <div class="row">
+      <button id="nameSkip" title="Jouer sans pseudo (hors classement)">Plus tard</button>
+      <button class="primary" id="onJoinBtn">C'est parti</button>
     </div>
-    <p class="muted" id="boardSub"></p>
-    <ol class="lb" id="boardList"></ol>
-    <div class="row"><button id="boardClose">Fermer</button></div>
+  </div>
+</div>
+<div class="modal" id="settingsModal">
+  <div class="box set-box" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h2 id="setTitle">Réglages</h2>
+    <label class="opt">Montrer les erreurs (vs solution)<input type="checkbox" id="optErrors"><span class="switch"></span></label>
+    <label class="opt">Surligner les chiffres identiques<input type="checkbox" id="optSame"><span class="switch"></span></label>
+    <label class="opt">Nettoyer les notes automatiquement<input type="checkbox" id="optClean"><span class="switch"></span></label>
+    <label class="opt">Colorer les cages<input type="checkbox" id="optColors"><span class="switch"></span></label>
+    <div class="opt-row">Thème
+      <div class="seg" id="themeSeg">
+        <button data-theme="auto">Auto</button>
+        <button data-theme="light">Clair</button>
+        <button data-theme="dark">Sombre</button>
+      </div>
+    </div>
+    <h3>Règles &amp; raccourcis</h3>
+    <ul>
+      <li>Chaque ligne, colonne et bloc 3×3 contient les chiffres 1 à 9.</li>
+      <li>Les cases d'une cage (pointillés) totalisent le nombre indiqué, <b>sans répéter</b> de chiffre.</li>
+      <li>Astuce : chaque ligne, colonne et bloc fait 45.</li>
+      <li><kbd>1</kbd>–<kbd>9</kbd> saisir · <kbd>Suppr</kbd> effacer · flèches pour se déplacer</li>
+      <li><kbd>N</kbd> notes · <kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler · <kbd>H</kbd> indice · <kbd>P</kbd> pause · <kbd>T</kbd> thème</li>
+    </ul>
+    <div class="row"><button class="primary" id="settingsClose">Fermer</button></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -1900,7 +1984,7 @@ function hasProgress() {
 
 function newGame(level) {
   if (G && G.daily && !G.finished) {
-    if (!confirm('Quitter la grille du jour ? Le chrono continue : tu pourras la reprendre depuis la carte « En ligne ».')) return;
+    if (!confirm('Quitter la grille du jour ? Le chrono continue : tu pourras la reprendre avec le bouton « Grille du jour ».')) return;
   } else if (hasProgress() && !confirm('Abandonner la partie en cours ?')) return;
   closeModal();
   closeTuto();
@@ -2382,6 +2466,9 @@ function closeTuto() {
   bindOpt('#optColors', 'colors');
 
   $('#themeBtn').onclick = toggleTheme;
+  $('#settingsBtn').onclick = () => { closeModal(); $('#settingsModal').classList.add('show'); };
+  $('#settingsClose').onclick = closeModal;
+  $('#settingsModal').addEventListener('click', e => { if (e.target.id === 'settingsModal') closeModal(); });
   document.querySelectorAll('#themeSeg button').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
   if (darkQuery) {
     const onSys = () => { if (opts.theme === 'auto') applyTheme(); };
@@ -2435,7 +2522,8 @@ function closeTuto() {
   });
 
   setInterval(() => {
-    if (G && !G.finished && !paused && !generating && !tuto.open && document.visibilityState === 'visible') {
+    // fenêtre ouverte (pseudo, réglages) : le chrono attend (les fenêtres de fin ne s'ouvrent que partie terminée)
+    if (G && !G.finished && !paused && !generating && !tuto.open && document.visibilityState === 'visible' && !document.querySelector('.modal.show')) {
       G.elapsed++;
       renderTimer();
       if (G.elapsed % 5 === 0) save();
@@ -2494,33 +2582,54 @@ function dailyElapsed(g) {
   return Math.max(0, Math.floor((Date.now() + (d.offset || 0) - d.startedAt - (d.genMs || 0)) / 1000));
 }
 
+// Bouton de la grille du jour (en haut de la colonne du classement) et pied du classement.
+// Mis en avant (.cta) tant que le joueur peut jouer ou reprendre la grille, discret ensuite.
 function showOnline() {
-  $('#onlineCard').classList.toggle('hidden', !API_URL);
-  $('#onJoin').classList.toggle('hidden', !!player);
-  $('#onMe').classList.toggle('hidden', !player);
-  $('#onInviteRow').classList.toggle('hidden', !inviteNeeded);
-  if (!player) return;
-  $('#onMeName').textContent = player.name;
-  const d = me && me.daily;
-  let txt = meErr || 'Chargement…', can = false;
-  if (d) {
-    const lvl = LEVEL_NAMES[d.level] + ' · ';
-    if (d.status === 'none') { txt = lvl + 'un seul essai, le chrono démarre au clic'; can = true; }
-    else if (d.status === 'started') { txt = lvl + 'en cours : reprendre (le chrono tourne)'; can = true; }
-    else if (d.status === 'won') txt = lvl + 'réussie en ' + fmtMs(d.timeMs) + ' · reviens demain';
-    else txt = lvl + 'perdue (3 erreurs) · reviens demain';
-    if (G && G.daily && G.daily.date === me.date && !G.finished) { txt = LEVEL_NAMES[d.level] + ' · en cours sur la grille'; can = false; }
+  document.body.classList.toggle('solo', !API_URL);
+  $('#dailyBox').classList.toggle('hidden', !API_URL);
+  $('#lbWrap').classList.toggle('hidden', !API_URL);
+  $('#onInvite').classList.toggle('hidden', !inviteNeeded);
+  $('#lbMe').classList.toggle('hidden', !player);
+  $('#lbAnon').classList.toggle('hidden', !!player);
+  $('#lbJoin').classList.toggle('hidden', !!player);
+  if (player) $('#onMeName').textContent = player.name;
+  const d = player && me && me.daily;
+  let kick = 'Grille du jour', title = 'Grille du jour', txt = meErr || 'Chargement…', cta = false, can = false;
+  if (!player) {
+    title = 'Jouer la grille du jour'; txt = 'Choisis d\'abord un pseudo pour participer'; cta = can = true;
+  } else if (d) {
+    kick = 'Grille du jour · ' + LEVEL_NAMES[d.level];
+    if (G && G.daily && G.daily.date === me.date && !G.finished) { title = 'En cours sur la grille'; txt = 'Bonne chance, le chrono tourne !'; }
+    else if (d.status === 'none') { title = 'Jouer la grille du jour'; txt = 'Un seul essai · le chrono démarre au clic'; cta = can = true; }
+    else if (d.status === 'started') { title = 'Reprendre la grille du jour'; txt = 'Le chrono tourne toujours !'; cta = can = true; }
+    else if (d.status === 'won') { title = '✓ Réussie en ' + fmtMs(d.timeMs); txt = 'Nouvelle grille demain'; }
+    else { title = 'Perdue (3 erreurs)'; txt = 'Nouvelle grille demain'; }
   }
-  $('#onDailyState').textContent = txt;
-  $('#onDailyBtn').disabled = !can;
+  $('#dailyKick').textContent = kick;
+  $('#dailyTitle').textContent = title;
+  $('#dailyState').textContent = txt;
+  $('#dailyBtn').classList.toggle('cta', cta);
+  $('#dailyBtn').disabled = !can;
 }
 
+function openNameModal() {
+  if (!API_URL || player || tuto.open) return;
+  closeModal();
+  $('#onErr').textContent = '';
+  $('#nameModal').classList.add('show');
+  setTimeout(() => $('#onName').focus(), 50);
+}
+
+let namePrompted = false;   // la fenêtre de pseudo ne s'ouvre d'elle-même qu'une fois par visite
 async function refreshOnline() {
   showOnline();
   if (!API_URL) return;
   if (!player) {
-    try { inviteNeeded = !!(await api('')).invite; } catch (e) {}
+    let reachable = false;
+    try { inviteNeeded = !!(await api('')).invite; reachable = true; } catch (e) {}
     showOnline();
+    // serveur joignable, aucun pseudo : on le propose (une seule fois, sans couvrir une fenêtre déjà ouverte)
+    if (reachable && !player && !namePrompted && !tuto.open && !document.querySelector('.modal.show')) { namePrompted = true; openNameModal(); }
     return;
   }
   try {
@@ -2544,8 +2653,12 @@ async function joinOnline() {
     const r = await api('/register', { method: 'POST', body: { name, invite: $('#onInvite').value.trim() } });
     player = { name: r.name, token: r.token };
     storeSet(K_PLAYER, player);
+    closeModal();
     toast('Bienvenue ' + r.name + ' !');
+    // partie classique pas encore commencée : elle compte au classement dès maintenant
+    if (G && !G.daily && !G.ranked && !G.finished && !generating && !hasProgress()) { G.elapsed = 0; renderTimer(); openRankedGame(G); }
     refreshOnline();
+    loadBoard(null, true);
   } catch (e) {
     $('#onErr').textContent = e.message;
   } finally {
@@ -2554,13 +2667,14 @@ async function joinOnline() {
 }
 
 async function startDaily() {
-  if (!player || generating) return;
+  if (!player) { openNameModal(); return; }
+  if (generating) return;
   const resuming = me && me.daily && me.daily.status === 'started';
   if (!resuming) {
     const lost = hasProgress() ? '\nTa partie en cours sera abandonnée.' : '';
     if (!confirm('Grille du jour : un seul essai.\nLe chrono démarre tout de suite et ne s\'arrête pas (pas de pause, pas d\'indice).' + lost)) return;
   } else if (hasProgress() && !(G && G.daily) && !confirm('Abandonner la partie en cours pour reprendre la grille du jour ?')) return;
-  $('#onDailyBtn').disabled = true;
+  $('#dailyBtn').disabled = true;
   let r;
   try {
     r = await api('/daily/start', { method: 'POST', auth: true });
@@ -2601,6 +2715,7 @@ async function sendDailyFinish(g) {
     d.sent = true;
     storeSet(K_DAILY, g);
     refreshOnline();
+    loadBoard('daily', true);   // le joueur voit tout de suite sa place
     return r;
   } catch (e) {
     if (e.status === 409 || e.status === 404) { d.sent = true; storeSet(K_DAILY, g); }
@@ -2664,17 +2779,23 @@ async function submitScore() {
   try {
     const r = await api('/game/finish', { method: 'POST', auth: true, body: { id: g.ranked, timeMs: g.elapsed * 1000, grid: g.values } });
     setTimeout(() => toast(`Classement ${LEVEL_NAMES[g.level]} : ${rankTxt(r.rank)} (meilleur temps ${fmtMs(r.best)})`), 1200);
+    if (boardTab === g.level) loadBoard(null, true);
   } catch (e) {
     setTimeout(() => toast('Temps non envoyé : ' + e.message), 1200);
   }
 }
 
-async function openBoard(tab) {
+// Classement de la colonne de gauche. silent = rafraîchissement automatique : pas de « Chargement… »,
+// et en cas d'erreur la liste affichée reste en place (seul le voyant passe au rouge).
+let boardSeq = 0, boardAt = 0;
+async function loadBoard(tab, silent) {
+  if (!API_URL) return;
+  const changed = tab && tab !== boardTab;
   if (tab) boardTab = tab;
-  const want = boardTab;
+  const want = boardTab, seq = ++boardSeq;
   document.querySelectorAll('#boardTabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === want));
-  $('#boardModal').classList.add('show');
   const list = $('#boardList');
+  if (changed) silent = false;
   const line = (cls, rk, name, time, extra) => {
     const li = document.createElement('li');
     if (cls) li.className = cls;
@@ -2686,48 +2807,70 @@ async function openBoard(tab) {
     return li;
   };
   const message = txt => { const li = document.createElement('li'); li.className = 'empty'; li.textContent = txt; list.replaceChildren(li); };
-  message('Chargement…');
-  $('#boardSub').textContent = '';
+  const live = $('#lbLive');
+  if (!silent) { message('Chargement…'); $('#boardSub').textContent = ''; }
   try {
     const mine = n => player && n.toLowerCase() === player.name.toLowerCase() ? ' me' : '';
+    const top = k => k <= 3 ? ' top' : '';
     let rows, sub;
     if (want === 'daily') {
       const r = await api('/daily');
       const [y, m, d] = r.date.split('-');
-      sub = `Grille du ${d}/${m}/${y} · ${LEVEL_NAMES[r.level]} · un seul essai par joueur`;
+      sub = `Meilleurs temps · grille du ${d}/${m} (${LEVEL_NAMES[r.level]})`;
       let k = 0;
       rows = r.entries.map(e => e.status === 'won'
-        ? line(mine(e.name).trim(), ++k, e.name, fmtMs(e.timeMs), e.mistakes ? e.mistakes + ' err.' : '')
+        ? line((top(++k) + mine(e.name)).trim(), k, e.name, fmtMs(e.timeMs), e.mistakes ? e.mistakes + ' err.' : '')
         : line(('lost' + mine(e.name)), '—', e.name, 'perdue'));
     } else {
       const r = await api('/leaderboard?level=' + want);
-      sub = 'Meilleur temps de chaque joueur (parties gagnées sans indice)';
-      rows = r.entries.map((e, i) => line(mine(e.name).trim(), i + 1, e.name, fmtMs(e.timeMs), e.games > 1 ? e.games + ' parties' : '1 partie'));
+      sub = 'Meilleur temps par joueur, sans indice';
+      rows = r.entries.map((e, i) => line((top(i + 1) + mine(e.name)).trim(), i + 1, e.name, fmtMs(e.timeMs), e.games > 1 ? e.games + ' parties' : '1 partie'));
     }
-    if (want !== boardTab) return;   // onglet changé pendant le chargement
+    if (want !== boardTab || seq !== boardSeq) return;   // onglet changé ou chargement plus récent entre-temps
+    boardAt = Date.now();
+    live.classList.remove('off', 'tick'); void live.offsetWidth; live.classList.add('tick');
+    live.textContent = 'auto · 30 s';
     $('#boardSub').textContent = sub;
+    const top0 = list.scrollTop;
     if (rows.length) list.replaceChildren(...rows); else message(want === 'daily' ? 'Personne n\'a encore terminé la grille du jour.' : 'Aucun temps pour ce niveau.');
+    const meRow = list.querySelector('li.me');
+    if (silent) list.scrollTop = top0;   // le rafraîchissement ne fait pas sauter la liste
+    else if (meRow && meRow.offsetTop + meRow.offsetHeight > list.clientHeight) list.scrollTop = meRow.offsetTop - list.clientHeight / 2;
   } catch (e) {
-    if (want === boardTab) message(e.message);
+    if (want !== boardTab || seq !== boardSeq) return;
+    live.classList.add('off');
+    live.textContent = 'hors ligne';
+    if (!silent || !list.querySelector('li:not(.empty)')) message(e.message);
   }
 }
 
 (function initOnline() {
   $('#onJoinBtn').onclick = joinOnline;
-  $('#onName').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') joinOnline(); });
-  $('#onDailyBtn').onclick = startDaily;
-  $('#onBoardBtn').onclick = () => openBoard();
-  $('#boardClose').onclick = closeModal;
-  $('#boardModal').addEventListener('click', e => { if (e.target.id === 'boardModal') closeModal(); });
-  document.querySelectorAll('#boardTabs button').forEach(b => b.addEventListener('click', () => openBoard(b.dataset.tab)));
+  const onKey = e => { e.stopPropagation(); if (e.key === 'Enter') joinOnline(); else if (e.key === 'Escape') closeModal(); };
+  $('#onName').addEventListener('keydown', onKey);
+  $('#onInvite').addEventListener('keydown', onKey);
+  $('#nameSkip').onclick = closeModal;
+  $('#nameModal').addEventListener('click', e => { if (e.target.id === 'nameModal') closeModal(); });
+  $('#lbJoin').onclick = openNameModal;
+  $('#dailyBtn').onclick = startDaily;
+  document.querySelectorAll('#boardTabs button').forEach(b => b.addEventListener('click', () => loadBoard(b.dataset.tab)));
+  // Classement et état de la grille du jour rafraîchis toutes les 30 s (seulement si l'onglet est visible)
+  const autoRefresh = () => {
+    if (!API_URL || document.visibilityState !== 'visible') return;
+    loadBoard(null, true);
+    if (player) refreshOnline();
+  };
+  setInterval(autoRefresh, 30000);
+  document.addEventListener('visibilitychange', () => { if (Date.now() - boardAt > 30000) autoRefresh(); });
   let wasDaily = false;
   setInterval(() => {
     const inDaily = !!(G && G.daily && !G.finished);
     document.body.classList.toggle('daily-on', inDaily);
-    if (inDaily !== wasDaily) { wasDaily = inDaily; showOnline(); }   // la carte suit l'entrée / la sortie de la grille du jour
+    if (inDaily !== wasDaily) { wasDaily = inDaily; showOnline(); }   // le bouton du jour suit l'entrée / la sortie de la grille du jour
     if (G && G.daily && !G.finished && !generating) { G.elapsed = dailyElapsed(); renderTimer(); }
   }, 500);
   refreshOnline();
+  loadBoard('daily');   // par défaut : meilleurs temps de la grille du jour
 })();
 </script>
 </body>
