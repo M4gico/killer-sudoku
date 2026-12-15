@@ -3,7 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Sécurité : la page ne peut charger aucune ressource extérieure et ne parle qu'à l'API.
+     connect-src doit contenir l'adresse du Worker (la même que API_URL, sans chemin) : à changer avec elle. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https://killer-sudoku.magico-binner.workers.dev; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Killer Sudoku</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='2' y='2' width='60' height='60' rx='13' fill='%23f3f0e8' stroke='%231d2230' stroke-width='4'/><rect x='11' y='11' width='42' height='42' rx='5' fill='none' stroke='%232f5bd3' stroke-width='4' pathLength='120' stroke-dasharray='6.5 3.5' stroke-dashoffset='6.25'/><rect x='7' y='7' width='26' height='16' rx='3' fill='%23f3f0e8'/><text x='10' y='21' font-family='Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' fill='%231d2230'>17</text><text x='34' y='48.5' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-size='32' font-weight='800' fill='%232f5bd3'>8</text></svg>">
 <style>
   :root {
     --bg: #f3f0e8;
@@ -362,6 +367,7 @@
   .on-row input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   .on-btn { border: 0; border-radius: 10px; background: var(--btn); padding: 10px 12px; font-weight: 600; font-size: .86rem; width: 100%; }
   .on-row .on-btn { width: auto; }
+  #onInviteRow { margin-top: 8px; }
   .on-btn:hover { background: var(--btn-h); }
   .on-btn.primary { background: var(--accent); color: var(--accent-ink); }
   .on-err { color: var(--err); font-size: .82rem; margin: 6px 0 0; min-height: 1em; }
@@ -540,6 +546,9 @@
         <div class="on-row">
           <input id="onName" maxlength="16" placeholder="Ton pseudo" autocomplete="nickname" spellcheck="false">
           <button class="on-btn primary" id="onJoinBtn">Rejoindre</button>
+        </div>
+        <div class="on-row hidden" id="onInviteRow">
+          <input id="onInvite" maxlength="64" placeholder="Code d'invitation" autocomplete="off" spellcheck="false">
         </div>
         <p class="on-err" id="onErr"></p>
       </div>
@@ -1102,6 +1111,7 @@ function startGame(p, daily) {
   clearHint();
   $('#pauseOverlay').classList.remove('show');
   buildBoard(); render(); save();
+  if (!G.daily) openRankedGame(G);   // partie classique : le serveur l'ouvre pour qu'elle compte au classement
 }
 
 function restore() {
@@ -2445,12 +2455,18 @@ function closeTuto() {
    ===================================================================== */
 // Adresse du Worker Cloudflare, ex. 'https://killer-sudoku.ton-compte.workers.dev'.
 // Vide = jeu uniquement hors ligne (la carte « En ligne » reste cachée).
-let API_URL = '';
+let API_URL = 'https://killer-sudoku.magico-binner.workers.dev/';
 
 let player = storeGet(K_PLAYER, null);   // { name, token } : le jeton identifie ce navigateur
 let me = null;                           // dernière réponse de /api/me
 let meErr = '';
 let boardTab = 'daily';
+let inviteNeeded = false;                // le serveur demande un code d'invitation pour s'inscrire
+
+// Politique de sécurité (balise CSP du <head>) : si l'adresse de l'API n'y figure pas, le navigateur bloque les appels.
+document.addEventListener('securitypolicyviolation', e => {
+  if (e.violatedDirective.startsWith('connect-src')) console.error('CSP : ajoute ' + e.blockedURI + ' dans connect-src (balise Content-Security-Policy du <head>).');
+});
 
 async function api(path, o) {
   o = o || {};
@@ -2482,6 +2498,7 @@ function showOnline() {
   $('#onlineCard').classList.toggle('hidden', !API_URL);
   $('#onJoin').classList.toggle('hidden', !!player);
   $('#onMe').classList.toggle('hidden', !player);
+  $('#onInviteRow').classList.toggle('hidden', !inviteNeeded);
   if (!player) return;
   $('#onMeName').textContent = player.name;
   const d = me && me.daily;
@@ -2500,7 +2517,12 @@ function showOnline() {
 
 async function refreshOnline() {
   showOnline();
-  if (!API_URL || !player) return;
+  if (!API_URL) return;
+  if (!player) {
+    try { inviteNeeded = !!(await api('')).invite; } catch (e) {}
+    showOnline();
+    return;
+  }
   try {
     me = await api('/me', { auth: true });
     meErr = '';
@@ -2519,7 +2541,7 @@ async function joinOnline() {
   if (name.length < 2) { $('#onErr').textContent = 'Au moins 2 caractères.'; return; }
   $('#onJoinBtn').disabled = true;
   try {
-    const r = await api('/register', { method: 'POST', body: { name } });
+    const r = await api('/register', { method: 'POST', body: { name, invite: $('#onInvite').value.trim() } });
     player = { name: r.name, token: r.token };
     storeSet(K_PLAYER, player);
     toast('Bienvenue ' + r.name + ' !');
@@ -2621,12 +2643,26 @@ function dailyLose() {
   sendDailyFinish(g).catch(e => toast('Résultat non envoyé : ' + e.message));
 }
 
+// Nouvelle partie classique : le serveur l'ouvre et note l'heure de départ (g.ranked = numéro de partie).
+// Sans réponse (hors ligne, quota atteint), la partie se joue normalement mais ne compte pas au classement.
+async function openRankedGame(g) {
+  try {
+    if (!API_URL || !player || g.daily) return;
+    const r = await api('/game/start', { method: 'POST', auth: true, body: { level: g.level } });
+    g.ranked = r.id;
+    if (g === G) save();
+  } catch (e) {
+    if (e.status === 429) toast(e.message);
+  }
+}
+
 // Partie classique gagnée sans indice : envoi du temps au classement du niveau.
 async function submitScore() {
   if (!API_URL || !player || !G || G.daily) return;
   const g = G;
+  if (!g.ranked) { setTimeout(() => toast('Partie non classée (serveur injoignable au début de la partie)'), 1200); return; }
   try {
-    const r = await api('/score', { method: 'POST', auth: true, body: { level: g.level, timeMs: g.elapsed * 1000, grid: g.values } });
+    const r = await api('/game/finish', { method: 'POST', auth: true, body: { id: g.ranked, timeMs: g.elapsed * 1000, grid: g.values } });
     setTimeout(() => toast(`Classement ${LEVEL_NAMES[g.level]} : ${rankTxt(r.rank)} (meilleur temps ${fmtMs(r.best)})`), 1200);
   } catch (e) {
     setTimeout(() => toast('Temps non envoyé : ' + e.message), 1200);

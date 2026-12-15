@@ -27,6 +27,8 @@ Rien à installer : tout se fait dans le navigateur. Compte une demi-heure.
    - `DAILY_SECRET`, type **Secret** : une longue phrase au hasard (elle sert à tirer la grille du jour ; personne n'a besoin de la connaître, ne la change pas en cours de journée) ;
    - `ALLOWED_ORIGIN`, type **Text** : l'adresse de ton site GitHub Pages **sans chemin**, par ex. `https://ton-pseudo.github.io`.
      (À ajouter après l'étape 3 si tu ne la connais pas encore. Sans cette variable, n'importe quel site peut appeler l'API.)
+   - `INVITE_CODE`, type **Secret** (conseillé) : un code que tu donnes de vive voix ou dans le groupe, par ex. `tarte-citron-2026`.
+     Sans lui, impossible de créer un pseudo. Le changer n'exclut pas les joueurs déjà inscrits.
 5. Vérifie : ouvre `https://killer-sudoku.<ton-sous-domaine>.workers.dev/api`.
    Tu dois voir `{"ok":true,"date":"…"}`. L'adresse exacte est affichée en haut de la page du Worker.
 
@@ -36,6 +38,8 @@ Rien à installer : tout se fait dans le navigateur. Compte une demi-heure.
    ```js
    let API_URL = 'https://killer-sudoku.ton-sous-domaine.workers.dev';
    ```
+   Mets la **même adresse** dans la balise `Content-Security-Policy` en haut du fichier, après `connect-src 'self'` :
+   sinon le navigateur bloque les appels (message « CSP : ajoute … » dans la console).
 2. Sur GitHub, crée un dépôt **public** (GitHub Pages est gratuit pour les dépôts publics), par ex. `killer-sudoku`, et envoie-y le dossier (au minimum `index.html`).
 3. Dépôt → **Settings → Pages** → Source : **Deploy from a branch**, branche `main`, dossier `/ (root)` → **Save**.
 4. Après une minute, le jeu est en ligne sur `https://ton-pseudo.github.io/killer-sudoku/`. Partage ce lien.
@@ -50,11 +54,39 @@ Le dépôt peut contenir `server/` : aucun secret n'y est écrit (le secret vit 
 - **Grille du jour** : tirée chaque jour (heure de Paris) en **Hard** ou **Expert**, la même pour tout le monde. Le serveur ne donne la grille qu'au clic sur « Grille du jour », et c'est lui qui note l'heure de départ : un seul essai, pas de pause, pas d'indice, pas de « Recommencer ». Recharger la page reprend la même grille, mais le chrono continue.
 - **Classements par niveau** : chaque partie classique gagnée **sans indice** envoie son temps ; le tableau garde le meilleur temps de chaque joueur.
 
+## Mettre à jour un Worker déjà en ligne
+
+1. **D1 → Console** : colle de nouveau tout [server/schema.sql](server/schema.sql) → **Execute** (crée la table `games` ; les tables existantes ne bougent pas).
+   L'ancienne table `scores` n'est plus utilisée : `DROP TABLE IF EXISTS scores;` pour la supprimer.
+2. **Worker → Edit code** : remplace tout par le nouveau [server/worker.js](server/worker.js) → **Deploy**.
+3. Vérifie `ALLOWED_ORIGIN` (origine seule, ex. `https://ton-pseudo.github.io`) et ajoute `INVITE_CODE` si tu veux.
+4. Publie le nouvel `index.html`. Contrôle : `…/api` doit afficher un champ `"invite"`.
+
+Les joueurs déjà inscrits gardent leur pseudo ; leur clé anti-sosie est recalculée à leur prochaine visite.
+
+## Protections
+
+| Attaque | Protection |
+|---|---|
+| Envoyer un faux temps avec `curl` | Les temps sont mesurés par le serveur : partie classique ouverte par `/game/start`, un seul envoi par partie, temps du navigateur ≤ temps écoulé côté serveur ; grille du jour chronométrée depuis `/daily/start` (génération déduite, 15 s au plus). |
+| Temps irréalistes | Planchers par niveau (`MIN_TIME_MS` : Easy 1 min, Medium 2 min, Hard 3 min, Expert 4 min), grille finale vérifiée (sudoku valide). |
+| Usurper un joueur | Jeton aléatoire de 256 bits, seul son SHA-256 est en base ; une partie n'est retrouvée que par son numéro **et** son joueur. |
+| Pseudo sosie (« AIice » pour « Alice », « а » cyrillique) | Lettres latines seulement, normalisation Unicode, clé d'unicité qui ignore casse, accents, séparateurs, I/l/1 et O/0. |
+| Injection SQL | Toutes les requêtes sont préparées (`bind`), listées dans `Q`. |
+| Injection HTML (XSS) / vol du jeton | Pseudos affichés avec `textContent`, caractères restreints, CSP dans `index.html` : aucune ressource extérieure, appels réseau limités à l'API. |
+| Inscriptions en masse | Code d'invitation (`INVITE_CODE`), 30 pseudos par heure, 300 au total ; 10 essais de code par IP toutes les 10 min. |
+| Remplir la base / épuiser le quota D1 | 30 parties classées par joueur et par heure, parties abandonnées purgées après 24 h, corps limité à 4 Ko, classements gardés 10 s en mémoire. |
+| Boucle de requêtes | 60 requêtes/min par joueur, 300/min par IP (haute : tout le monde partage la même IP). En mémoire, par instance : c'est un frein, pas un compteur exact. |
+| Appels depuis un autre site | `ALLOWED_ORIGIN` : les autres origines reçoivent 403 ; JSON obligatoire (un formulaire piégé ne passe pas). Jeton en en-tête, pas en cookie : pas de CSRF possible. |
+| Divers | En-têtes `nosniff`, `no-store`, `frame-ancestors 'none'`, `no-referrer` ; erreurs internes jamais détaillées ; aucune route d'administration (tout se fait dans la console D1). |
+
 ## Limites connues (choix assumés pour un petit groupe)
 
-- Un joueur peut rejouer la grille du jour sous **un autre pseudo** depuis une fenêtre de navigation privée ou un autre appareil. Tu le verras dans le classement (pseudo inconnu) et tu peux le supprimer (voir ci-dessous).
-- La solution est calculée dans le navigateur : un joueur qui sait ouvrir les outils de développement peut tricher. Le serveur vérifie seulement que la grille envoyée est un sudoku valide et que le temps est plausible (au moins 5 s).
+- **La solution est dans le navigateur** : un joueur qui ouvre les outils de développement peut lire la grille résolue et l'envoyer. Il devra quand même attendre le temps qu'il annonce, et jamais moins que le plancher du niveau. Un temps collé au plancher est suspect : supprime-le (voir ci-dessous). Le serveur ne peut pas vérifier la grille lui-même : la générer coûte trop de calcul pour l'offre gratuite de Workers (10 ms par requête).
+- La grille du jour est la même pour tous : un joueur qui l'a commencée peut la montrer à un autre avant que celui-ci lance son essai.
+- Un joueur peut rejouer la grille du jour sous **un autre pseudo** depuis une fenêtre de navigation privée ou un autre appareil (le code d'invitation limite ça aux gens du groupe). Le contrôle par IP est inutile : tout le monde partage le même réseau.
 - Un joueur qui vide les données de son navigateur perd son jeton : il doit reprendre un nouveau pseudo (ou tu supprimes l'ancien pour qu'il le reprenne).
+- Les planchers de temps et les quotas sont des constantes en haut de `worker.js` : ajuste-les si un joueur honnête est bloqué.
 
 ## Administration (console D1)
 
@@ -64,12 +96,17 @@ Dans **D1 → killer-sudoku → Console** :
 -- Voir les joueurs
 SELECT id, name, datetime(created_at / 1000, 'unixepoch') AS cree_le FROM players ORDER BY id;
 
--- Supprimer un joueur et tous ses temps (pseudo en minuscules)
-DELETE FROM players WHERE name_key = 'pseudo';
+-- Supprimer un joueur et tous ses temps (pseudo exact, majuscules comprises)
+DELETE FROM players WHERE name = 'Pseudo';
 
 -- Autoriser quelqu'un à rejouer la grille du jour
 DELETE FROM daily WHERE date = '2026-12-15'
-  AND player_id = (SELECT id FROM players WHERE name_key = 'pseudo');
+  AND player_id = (SELECT id FROM players WHERE name = 'Pseudo');
+
+-- Supprimer un temps classique suspect
+SELECT g.id, p.name, g.level, g.time_ms / 1000 AS secondes FROM games g JOIN players p ON p.id = g.player_id
+WHERE g.status = 'won' ORDER BY g.time_ms LIMIT 20;
+DELETE FROM games WHERE id = 123;
 
 -- Résultats d'un jour
 SELECT p.name, d.status, d.time_ms / 1000 AS secondes, d.mistakes
