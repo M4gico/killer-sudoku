@@ -214,8 +214,9 @@ async function dailyStart(request, env) {
       if (!row || row.status !== 'started') throw new HttpError(409, 'Tu as déjà joué la grille du jour. Reviens demain !');
     }
   }
-  // Un essai déjà commencé (rechargement de la page) reprend la même grille : le chrono continue.
-  return json({ date, level, seed, startedAt: row.started_at, now: Date.now() });
+  // Un essai déjà commencé (rechargement de la page) reprend la même grille, au niveau enregistré
+  // au départ (utile si la règle de tirage du niveau change en cours de journée) : le chrono continue.
+  return json({ date, level: row.level || level, seed, startedAt: row.started_at, now: Date.now() });
 }
 
 async function dailyFinish(request, env) {
@@ -252,7 +253,7 @@ async function dailyParams(env, date) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.DAILY_SECRET),
     { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const b = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('daily:' + date)));
-  const level = (b[0] & 1) ? 'expert' : 'hard';
+  const level = (b[0] & 1) ? 'hard' : 'medium';   // grille du jour : Medium ou Hard uniquement
   const seed = ((b[1] << 24) | (b[2] << 16) | (b[3] << 8) | b[4]) >>> 0;
   return { level, seed };
 }
