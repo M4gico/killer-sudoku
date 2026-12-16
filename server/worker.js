@@ -17,6 +17,7 @@
 //   POST /game/start      (jeton) { level }        -> { id }
 //   POST /game/finish     (jeton) { id, timeMs, grid } -> { best, rank }
 //   GET  /leaderboard?level=easy|medium|hard|expert       -> { level, entries }
+//   POST /account/delete  (jeton) { name }         -> { deleted: true }   (efface le joueur et tous ses résultats)
 // Le jeton est envoyé dans l'en-tête « Authorization: Bearer <jeton> ».
 //
 // Sécurité (détail dans DEPLOY.md, « Protections ») :
@@ -70,7 +71,10 @@ export const Q = {
   gamesPurge:    "DELETE FROM games WHERE player_id = ? AND status = 'started' AND started_at < ?",
   gameBest:      "SELECT MIN(time_ms) AS best FROM games WHERE player_id = ? AND level = ? AND status = 'won'",
   gameRank:      "SELECT COUNT(*) AS n FROM (SELECT MIN(time_ms) AS t FROM games WHERE level = ? AND status = 'won' GROUP BY player_id) WHERE t < ?",
-  gameBoard:     "SELECT p.name, MIN(g.time_ms) AS time_ms, COUNT(*) AS games FROM games g JOIN players p ON p.id = g.player_id WHERE g.level = ? AND g.status = 'won' GROUP BY g.player_id ORDER BY time_ms ASC LIMIT 50"
+  gameBoard:     "SELECT p.name, MIN(g.time_ms) AS time_ms, COUNT(*) AS games FROM games g JOIN players p ON p.id = g.player_id WHERE g.level = ? AND g.status = 'won' GROUP BY g.player_id ORDER BY time_ms ASC LIMIT 50",
+  deleteGames:   'DELETE FROM games WHERE player_id = ?',
+  deleteDaily:   'DELETE FROM daily WHERE player_id = ?',
+  deletePlayer:  'DELETE FROM players WHERE id = ?'
 };
 
 class HttpError extends Error {
@@ -111,6 +115,7 @@ async function route(request, env) {
   if (m === 'POST' && path === '/api/game/start') return gameStart(request, env);
   if (m === 'POST' && path === '/api/game/finish') return gameFinish(request, env);
   if (m === 'GET' && path === '/api/leaderboard') return cached(url, () => leaderboard(url, env));
+  if (m === 'POST' && path === '/api/account/delete') return deleteAccount(request, env);
   if (m === 'GET' && (path === '' || path === '/api')) return json({ ok: true, date: today(), invite: !!env.INVITE_CODE });
   throw new HttpError(404, 'Route inconnue');
 }
@@ -181,6 +186,22 @@ async function me(request, env) {
   const row = await env.DB.prepare(Q.dailyGet).bind(p.id, date).first();
   const { level } = await dailyParams(env, date);
   return json({ name: p.name, date, daily: { level, ...dailyState(row) } });
+}
+
+// Suppression du compte : le joueur (jeton) efface son pseudo et tous ses résultats.
+// Le corps doit redonner le pseudo : une requête envoyée par erreur ne supprime rien.
+// Les résultats sont effacés explicitement (sans compter sur ON DELETE CASCADE), le joueur en dernier.
+async function deleteAccount(request, env) {
+  const p = await auth(request, env);
+  const body = await readJson(request);
+  if (typeof body.name !== 'string' || body.name.normalize('NFKC').trim() !== p.name) {
+    throw new HttpError(400, 'Confirmation invalide.');
+  }
+  await env.DB.prepare(Q.deleteGames).bind(p.id).run();
+  await env.DB.prepare(Q.deleteDaily).bind(p.id).run();
+  await env.DB.prepare(Q.deletePlayer).bind(p.id).run();
+  clearCache();
+  return json({ deleted: true });
 }
 
 /* ---------- grille du jour ---------- */

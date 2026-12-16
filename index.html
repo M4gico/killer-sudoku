@@ -250,13 +250,6 @@
   .tool.on { background: var(--accent); color: var(--accent-ink); }
   .tool .badge { font-size: .62rem; opacity: .8; }
 
-  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .actions button {
-    border: 0; border-radius: 10px; background: var(--btn); padding: 10px 8px; font-weight: 600; font-size: .86rem;
-  }
-  .actions button:hover { background: var(--btn-h); }
-  .actions button.primary { background: var(--accent); color: var(--accent-ink); grid-column: 1 / -1; }
-
   /* bloc-notes de la cage sélectionnée */
   .cnote-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .cnote-head h3 { margin: 0; }
@@ -369,8 +362,6 @@
   .mistakes { font-weight: 700; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   .mistakes.danger { color: var(--err); }
 
-  kbd { font-family: inherit; font-size: .75rem; background: var(--btn); border-radius: 4px; padding: 1px 5px; border: 1px solid var(--thin); }
-
   /* une colonne (téléphone, tablette) : les 9 chiffres sur une seule ligne, aussi grands que possible
      (marges et écarts réduits, taille du chiffre proportionnelle à la largeur du plateau) */
   @media (max-width: 920px) {
@@ -443,7 +434,7 @@
   @keyframes glow { 50% { box-shadow: var(--shadow), 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent); } }
   @media (prefers-reduced-motion: reduce) { .daily.cta { animation: none; } }
 
-  body.daily-on #hintBtn, body.daily-on #restartBtn, body.daily-on #pauseBtn { opacity: .35; }
+  body.daily-on #hintBtn, body.daily-on #pauseBtn { opacity: .35; }
 
   /* Classement (colonne de gauche) */
   .lb-card { padding: 14px 12px 10px; }
@@ -482,7 +473,17 @@
   .modal .set-box { width: min(420px, 100%); text-align: left; }
   .set-box h2 { text-align: center; margin-bottom: 14px; }
   .set-box h3 { margin: 16px 0 6px; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-  .set-box ul { margin: 0 0 16px; padding-left: 18px; font-size: .84rem; line-height: 1.5; color: var(--muted); }
+  .set-account { margin-bottom: 16px; padding-top: 4px; border-top: 1px solid var(--thin); }
+  .acc-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .88rem; flex-wrap: wrap; }
+  .acc-name { min-width: 0; overflow-wrap: anywhere; }
+  .acc-del {
+    border: 1px solid color-mix(in srgb, var(--err) 45%, transparent); border-radius: 8px; padding: 7px 12px;
+    background: transparent; color: var(--err); font-weight: 600; font-size: .82rem;
+  }
+  .acc-del:hover { background: color-mix(in srgb, var(--err) 10%, transparent); }
+  .acc-del:disabled { opacity: .5; cursor: default; }
+  .acc-note { margin: 6px 0 0; font-size: .78rem; color: var(--muted); }
+  .set-box > .row { margin-top: 16px; }
   #settingsBtn svg { width: 19px; height: 19px; }
   #settingsBtn { width: 40px; height: 40px; border-radius: 50%; }
   .lb li:nth-child(odd) { background: var(--btn); }
@@ -493,8 +494,71 @@
   .lb .tm small { color: var(--muted); font-weight: 500; margin-left: 6px; }
   .lb li.lost .tm { color: var(--muted); font-weight: 500; }
   .lb li.empty { display: block; text-align: center; color: var(--muted); background: none; }
+
+  /* =====================================================================
+     STYLE NETRO (par défaut) : data-style="netro" sur <html>, posé par le script de <head>.
+     Style Classique = les règles ci-dessus seules, sans data-style (Réglages › Style, ou ?style=classique).
+     Inspiration Nothing : gris frais, un seul accent rouge signal, chiffres à chasse fixe, trame de points,
+     cages en pointillés ronds, coins très doux, case sélectionnée inversée (carré noir, chiffre blanc).
+     Polices système : la CSP n'autorise aucune ressource extérieure.
+     ===================================================================== */
+  :root[data-style="netro"] {
+    --bg: #eeeeeb; --panel: #fafaf8; --ink: #121212; --muted: #74746d; --accent: #d71921; --accent-ink: #ffffff;
+    --cellbg: #ffffff; --sel: #121212; --peer: #f3f3f0; --cage: #ededea; --same: #dadad5; --err: #d71921; --err-bg: #fbdad8;
+    --line: #121212; --thin: #dcdcd7; --cagec: #121212; --given: #121212; --user: #55554f; --btn: #efefec; --btn-h: #e4e4e0;
+    --shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 6px 18px rgba(0, 0, 0, .05);
+    --r-card: 22px; --r-board: 18px; --r-btn: 14px; --r-pill: 999px;
+    --hint: #fbe4e4; --hint-strong: #f4b4b6;
+    --f-body: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --f-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+    --tex: radial-gradient(circle, rgba(0, 0, 0, .12) 1.1px, transparent 1.6px) 0 0 / 16px 16px;
+  }
+  :root[data-style="netro"][data-theme="dark"] {
+    --bg: #0c0c0d; --panel: #161617; --ink: #f1f1f1; --muted: #8e8e89; --accent: #ee2a2f; --accent-ink: #ffffff;
+    --cellbg: #131314; --sel: #f1f1f1; --peer: #1b1b1c; --cage: #1a1a1b; --same: #333336; --err: #ff4a4a; --err-bg: #3d1614;
+    --line: #ececec; --thin: #2d2d2e; --cagec: #ececec; --given: #ffffff; --user: #b9b9b4; --btn: #1e1e1f; --btn-h: #28282a;
+    --shadow: 0 0 0 1px rgba(255, 255, 255, .07), 0 8px 22px rgba(0, 0, 0, .4);
+    --hint: #361b1d; --hint-strong: #6a2428;
+    --tex: radial-gradient(circle, rgba(255, 255, 255, .1) 1.1px, transparent 1.6px) 0 0 / 16px 16px;
+  }
+  /* arrondis */
+  :root[data-style="netro"] :is(.card, .daily, .modal .box, .toast, .t-strip) { border-radius: var(--r-card); }
+  :root[data-style="netro"] .board { border-radius: var(--r-board); }
+  :root[data-style="netro"] :is(.pad button, .tool, .modal .row button, .icon-btn, .modal .stats div, .lb li, .name-input,
+    .hint-actions button, .t-nav button, .lb-foot button, .t-quit) { border-radius: var(--r-btn); }
+  :root[data-style="netro"] :is(.levels, .levels button, .tuto-btn, #themeBtn, #settingsBtn, .seg, .seg button) { border-radius: var(--r-pill); }
+  /* typographie */
+  :root[data-style="netro"] body { font-family: var(--f-body); background-color: var(--bg); background-image: var(--tex); }
+  :root[data-style="netro"] :is(.val, .pad button, .timer, .sum, h1, .modal h2, .t-card h2) { font-family: var(--f-mono); }
+  :root[data-style="netro"] :is(.card h3, .lb-head h3, .daily .k) { font-family: var(--f-mono); letter-spacing: .12em; }
+  :root[data-style="netro"] .val { font-weight: 400; }
+  :root[data-style="netro"] .cell.given .val { font-weight: 700; }
+  :root[data-style="netro"] .sum { font-weight: 500; }
+  :root[data-style="netro"] h1 { text-transform: uppercase; letter-spacing: .14em; font-size: 1.25rem; font-weight: 500; }
+  :root[data-style="netro"] h1 span { color: var(--ink); }
+  :root[data-style="netro"] h1::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+  /* grille : cages en pointillés ronds */
+  :root[data-style="netro"] .lines .cage { stroke-width: 2.6; stroke-dasharray: 0 6.5; stroke-linecap: round; }
+  :root[data-style="netro"] .lines .thick { stroke-width: 3; }
+  :root[data-style="netro"] .lines .thin { stroke-width: 1; }
+  /* case sélectionnée inversée : contenu lisible sur le carré plein */
+  :root[data-style="netro"] .cells .cell.sel :is(.val, .sum) { color: var(--cellbg); }
+  :root[data-style="netro"] .cells .cell.sel:is(.wrong, .conflict) .val { color: var(--err); }
+  :root[data-style="netro"] .cells .cell.sel .notes { color: color-mix(in srgb, var(--cellbg) 70%, transparent); }
+  /* pavé monochrome, bouton du jour noir avec la pastille rouge */
+  :root[data-style="netro"] .pad button { color: var(--ink); }
+  :root[data-style="netro"] .daily.cta { background: var(--ink); color: var(--panel); animation: none; }
+  :root[data-style="netro"] .daily.cta .go { background: var(--accent); color: var(--accent-ink); }
 </style>
 <script>
+  // Style : Netro par défaut, Classique au choix (Réglages › Style, ou ?style=classique), avant l'affichage
+  (function () {
+    var s = '';
+    try { s = (JSON.parse(localStorage.getItem('killer-sudoku-opts-v1')) || {}).style || ''; } catch (e) {}
+    var q = /[?&]style=(\w+)/.exec(location.search);
+    if (q) s = q[1];
+    if (s !== 'classique') document.documentElement.dataset.style = 'netro';
+  })();
   // Applique le thème avant l'affichage pour éviter un flash
   (function () {
     var t = 'auto';
@@ -640,14 +704,6 @@
         placeholder="Sélectionne une case pour écrire des notes sur sa cage."></textarea>
     </div>
 
-    <div class="card actions">
-      <button id="checkBtn">Vérifier</button>
-      <button id="fillNotesBtn">Remplir les notes</button>
-      <button id="restartBtn">Recommencer</button>
-      <button id="clearNotesBtn">Effacer les notes</button>
-      <button class="primary" id="newBtn">Nouvelle partie</button>
-    </div>
-
   </aside>
 
   <!-- Classement : colonne de gauche sur grand écran, sous la grille sur téléphone. Mis à jour toutes les 30 s. -->
@@ -759,14 +815,21 @@
         <button data-theme="dark">Sombre</button>
       </div>
     </div>
-    <h3>Règles &amp; raccourcis</h3>
-    <ul>
-      <li>Chaque ligne, colonne et bloc 3×3 contient les chiffres 1 à 9.</li>
-      <li>Les cases d'une cage (pointillés) totalisent le nombre indiqué, <b>sans répéter</b> de chiffre.</li>
-      <li>Astuce : chaque ligne, colonne et bloc fait 45.</li>
-      <li><kbd>1</kbd>–<kbd>9</kbd> saisir · <kbd>Suppr</kbd> effacer · flèches pour se déplacer</li>
-      <li><kbd>N</kbd> notes · <kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler · <kbd>H</kbd> indice · <kbd>P</kbd> pause · <kbd>T</kbd> thème</li>
-    </ul>
+    <div class="opt-row">Style
+      <div class="seg" id="styleSeg">
+        <button data-style="netro">Netro</button>
+        <button data-style="classique">Classique</button>
+      </div>
+    </div>
+    <!-- Compte en ligne : affiché seulement si un pseudo est enregistré dans ce navigateur -->
+    <div class="set-account hidden" id="setAccount">
+      <h3>Mon compte</h3>
+      <div class="acc-row">
+        <span class="acc-name">Pseudo : <b id="setAccName"></b></span>
+        <button class="acc-del" id="deleteAccBtn">Supprimer mon compte</button>
+      </div>
+      <p class="acc-note">Efface ton pseudo et tous tes résultats des classements. Irréversible.</p>
+    </div>
     <div class="row"><button class="primary" id="settingsClose">Fermer</button></div>
   </div>
 </div>
@@ -1468,6 +1531,17 @@ function setTheme(t) {
   storeSet(K_OPTS, opts);
   applyTheme();
 }
+// Style : 'netro' (par défaut) ou 'classique' (le style d'origine, sans data-style)
+function setStyle(s) {
+  opts.style = s;
+  storeSet(K_OPTS, opts);
+  if (s === 'classique') delete document.documentElement.dataset.style; else document.documentElement.dataset.style = 'netro';
+  showStyleSeg();
+}
+function showStyleSeg() {
+  const cur = document.documentElement.dataset.style || 'classique';
+  document.querySelectorAll('#styleSeg button').forEach(b => b.classList.toggle('active', b.dataset.style === cur));
+}
 function toggleTheme() {
   setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 }
@@ -2024,55 +2098,10 @@ function clearHint() {
   $('#hintCard').classList.add('hidden');
 }
 
-function check() {
-  if (!canEdit()) return;
-  let wrong = 0, empty = 0;
-  for (let i = 0; i < 81; i++) {
-    if (!G.values[i]) { empty++; continue; }
-    if (G.values[i] !== G.solution[i]) {
-      wrong++;
-      const el = cellEls[i];
-      el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
-    }
-  }
-  toast(wrong ? `${wrong} erreur${wrong > 1 ? 's' : ''} trouvée${wrong > 1 ? 's' : ''}` : `Aucune erreur · ${empty} case${empty > 1 ? 's' : ''} restante${empty > 1 ? 's' : ''}`);
-}
-
-function fillNotes() {
-  if (!canEdit()) return;
-  pushHistory();
-  const cageAllowed = G.cages.map(cg => {
-    let P = 0;
-    cg.cells.forEach(i => { if (G.values[i]) P |= 1 << (G.values[i] - 1); });
-    let a = 0;
-    for (const m of COMBOS[cg.cells.length][cg.sum] || []) if ((m & P) === P) a |= m;
-    return a & ~P;
-  });
-  for (let i = 0; i < 81; i++) {
-    if (G.values[i]) continue;
-    let used = 0;
-    for (const j of PEERS[i]) if (G.values[j]) used |= 1 << (G.values[j] - 1);
-    G.notes[i] = cageAllowed[cageOf[i]] & ~used & 511;
-  }
-  afterChange();
-  toast('Notes remplies (lignes, colonnes, blocs et combinaisons)');
-}
-
-function clearNotes() {
-  if (!canEdit() || !G.notes.some(Boolean)) return;
-  pushHistory();
-  G.notes.fill(0);
-  afterChange();
-}
-
-async function restart(force) {
+// Recommencer la grille perdue (bouton « Recommencer la grille » de la fenêtre de défaite)
+function restart() {
   if (!G || generating) return;
   if (G.daily) { toast('La grille du jour ne se recommence pas'); return; }
-  if (force !== true && !G.lost && !await askConfirm({
-    icon: '🔄', title: 'Recommencer la grille ?', danger: true, ok: 'Recommencer',
-    text: ['Tous tes chiffres et tes notes seront effacés, et le chrono repartira de zéro.']
-  })) return;
-  if (!G || generating || G.daily) return;
   closeModal();
   G.values = G.givens.slice(); G.notes.fill(0); G.hinted.fill(0);
   G.elapsed = 0; G.hints = 0; G.mistakes = 0; G.finished = false; G.lost = false;
@@ -2165,7 +2194,8 @@ function closeModal() {
 }
 
 // Confirmation au style du site, à la place de confirm() : await askConfirm({...}) -> true / false.
-// o = { icon, title, text: [lignes], ok, cancel, danger } ; textes posés avec textContent.
+// o = { icon, title, text: [lignes], ok, cancel, danger, focusCancel } ; textes posés avec textContent.
+// focusCancel : le focus va sur « Annuler » (action grave : un appui réflexe sur Entrée ne confirme rien).
 let confirmDone = null;
 function askConfirm(o) {
   if (confirmDone) confirmDone(false);   // une seule question à la fois
@@ -2178,7 +2208,7 @@ function askConfirm(o) {
   $('#cfOk').classList.toggle('danger', !!o.danger);
   document.querySelectorAll('.modal.show').forEach(x => x.classList.remove('show'));
   m.classList.add('show');
-  setTimeout(() => $('#cfOk').focus(), 30);
+  setTimeout(() => $(o.focusCancel ? '#cfCancel' : '#cfOk').focus(), 30);
   return new Promise(res => {
     confirmDone = v => { confirmDone = null; m.classList.remove('show'); res(v); };
   });
@@ -2573,12 +2603,7 @@ function closeTuto() {
   $('#hintMore').onclick = hint;
   $('#hintNext').onclick = hint;
   $('#hintClose').onclick = () => { clearHint(); render(); };
-  $('#checkBtn').onclick = check;
-  $('#fillNotesBtn').onclick = fillNotes;
-  $('#clearNotesBtn').onclick = clearNotes;
   $('#cageNoteText').addEventListener('input', onCageNoteInput);
-  $('#restartBtn').onclick = restart;
-  $('#newBtn').onclick = () => newGame();
   $('#pauseBtn').onclick = togglePause;
   $('#resumeBtn').onclick = togglePause;
   $('#winClose').onclick = closeModal;
@@ -2596,7 +2621,7 @@ function closeTuto() {
     });
   };
   bindOpt('#optErrors', 'showErrors');
-  $('#loseRetry').onclick = () => restart(true);
+  $('#loseRetry').onclick = restart;
   $('#loseNew').onclick = () => newGame();
   $('#loseModal').addEventListener('click', e => { if (e.target.id === 'loseModal') closeModal(); });
   bindOpt('#optSame', 'highlightSame');
@@ -2606,11 +2631,14 @@ function closeTuto() {
   $('#themeBtn').onclick = toggleTheme;
   $('#settingsBtn').onclick = () => { closeModal(); $('#settingsModal').classList.add('show'); };
   $('#settingsClose').onclick = closeModal;
+  $('#deleteAccBtn').onclick = deleteMyAccount;
   $('#cfOk').onclick = () => { if (confirmDone) confirmDone(true); };
   $('#cfCancel').onclick = closeModal;
   $('#confirmModal').addEventListener('click', e => { if (e.target.id === 'confirmModal') closeModal(); });
   $('#settingsModal').addEventListener('click', e => { if (e.target.id === 'settingsModal') closeModal(); });
   document.querySelectorAll('#themeSeg button').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
+  document.querySelectorAll('#styleSeg button').forEach(b => b.addEventListener('click', () => setStyle(b.dataset.style)));
+  showStyleSeg();
   if (darkQuery) {
     const onSys = () => { if (opts.theme === 'auto') applyTheme(); };
     if (darkQuery.addEventListener) darkQuery.addEventListener('change', onSys); else darkQuery.addListener(onSys);
@@ -2742,6 +2770,8 @@ function showOnline() {
   $('#lbAnon').classList.toggle('hidden', !!player);
   $('#lbJoin').classList.toggle('hidden', !!player);
   if (player) $('#onMeName').textContent = player.name;
+  $('#setAccount').classList.toggle('hidden', !(API_URL && player));   // Réglages › Mon compte
+  if (player) $('#setAccName').textContent = player.name;
   const d = player && me && me.daily;
   let kick = 'Grille du jour', title = 'Grille du jour', txt = meErr || 'Chargement…', cta = false, can = false;
   if (!player) {
@@ -2840,6 +2870,43 @@ async function joinOnline() {
   } finally {
     $('#onJoinBtn').disabled = false;
   }
+}
+
+// Réglages › Mon compte › « Supprimer mon compte » : après confirmation, le serveur efface le joueur
+// et tous ses résultats (/account/delete), puis le navigateur oublie le pseudo et la grille du jour.
+async function deleteMyAccount() {
+  if (!player) return;
+  const name = player.name;
+  if (!await askConfirm({
+    icon: '🗑️', title: 'Supprimer ton compte ?', danger: true, focusCancel: true, ok: 'Supprimer définitivement',
+    text: [`Le pseudo « ${name} » et tous tes résultats (grilles du jour, meilleurs temps) seront effacés des classements.`,
+      'Cette action est irréversible.']
+  })) return;
+  if (!player || player.name !== name) return;
+  const btn = $('#deleteAccBtn');
+  btn.disabled = true;
+  try {
+    await api('/account/delete', { method: 'POST', auth: true, body: { name } });
+  } catch (e) {
+    if (e.status !== 401) { toast(e.message); return; }   // 401 : le compte n'existe déjà plus
+  } finally {
+    btn.disabled = false;
+  }
+  player = null; me = null; meErr = '';
+  storeSet(K_PLAYER, null);
+  storeSet(K_DAILY, null);
+  if (G && G.daily) {
+    // grille du jour en cours : elle n'est plus liée à aucun compte, on revient à la partie classique
+    history = []; sel = -1; clearHint();
+    if (!restore()) requestPuzzle(G.level);
+  }
+  if (G && !G.daily && G.ranked) {
+    delete G.ranked;   // la partie classique continue, hors classement
+    save();
+  }
+  showOnline();
+  loadBoard(null, true);
+  toast('Compte supprimé');
 }
 
 async function startDaily() {

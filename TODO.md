@@ -1,11 +1,13 @@
 # Now
-- [ ] Rajouter une page de note pour chaque case
+- [x] Rajouter une page de note pour chaque case
+- [ ] Créer une section compte et pouvoir supprimer son compte
 
 # General
 - [ ] Créer des graphiques qui permettent de track la rétention des joueurs et de récupérer des stats
 - [ ] Compte a rebours jusqu'à la prochaine grille du jour
 - [ ] Affichage série de jour
-- [ ] Obtention joker chaque 2 semaines si louper une série du jour
+- [ ] Obtention joker chaque 2 semaines
+- [ ] Si louper un jour dans la streak, possibilité d'utiliser un joker
 - [ ] Page de stat personnelle (voir son évolution de temps pour assouvir son égo d'etre meileur)
 - [ ] Classement top 10
 - [ ] Comparer le joueur a lui-même a la fin de chaque partie 

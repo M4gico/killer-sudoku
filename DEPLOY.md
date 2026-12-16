@@ -53,12 +53,13 @@ Le dépôt peut contenir `server/` : aucun secret n'y est écrit (le secret vit 
 - **Pseudo** : à la première visite, le joueur choisit un pseudo (unique). Le serveur lui donne un jeton secret, gardé dans son navigateur ; il n'y a pas de mot de passe.
 - **Grille du jour** : tirée chaque jour (heure de Paris) en **Medium** ou **Hard**, la même pour tout le monde. Le serveur ne donne la grille qu'au clic sur « Grille du jour », et c'est lui qui note l'heure de départ : un seul essai, pas de pause, pas d'indice, pas de « Recommencer ». Recharger la page reprend la même grille, mais le chrono continue.
 - **Classements par niveau** : chaque partie classique gagnée **sans indice** envoie son temps ; le tableau garde le meilleur temps de chaque joueur.
+- **Supprimer son compte** : Réglages → « Mon compte » → « Supprimer mon compte », puis confirmation. Le serveur (`POST /api/account/delete`, pseudo redonné dans le corps) efface le joueur, ses grilles du jour et ses parties ; le pseudo redevient libre.
 
 ## Mettre à jour un Worker déjà en ligne
 
 1. **D1 → Console** : colle de nouveau tout [server/schema.sql](server/schema.sql) → **Execute** (crée la table `games` ; les tables existantes ne bougent pas).
    L'ancienne table `scores` n'est plus utilisée : `DROP TABLE IF EXISTS scores;` pour la supprimer.
-2. **Worker → Edit code** : remplace tout par le nouveau [server/worker.js](server/worker.js) → **Deploy**.
+2. **Worker → Edit code** : remplace tout par le nouveau [server/worker.js](server/worker.js) → **Deploy**. Sans ce redéploiement, « Supprimer mon compte » répond « Route inconnue ».
 3. Vérifie `ALLOWED_ORIGIN` (origine seule, ex. `https://ton-pseudo.github.io`) et ajoute `INVITE_CODE` si tu veux.
 4. Publie le nouvel `index.html`. Contrôle : `…/api` doit afficher un champ `"invite"`.
 
@@ -84,7 +85,7 @@ Les joueurs déjà inscrits gardent leur pseudo ; leur clé anti-sosie est recal
 
 - **La solution est dans le navigateur** : un joueur qui ouvre les outils de développement peut lire la grille résolue et l'envoyer. Il devra quand même attendre le temps qu'il annonce, et jamais moins que le plancher du niveau. Un temps collé au plancher est suspect : supprime-le (voir ci-dessous). Le serveur ne peut pas vérifier la grille lui-même : la générer coûte trop de calcul pour l'offre gratuite de Workers (10 ms par requête).
 - La grille du jour est la même pour tous : un joueur qui l'a commencée peut la montrer à un autre avant que celui-ci lance son essai.
-- Un joueur peut rejouer la grille du jour sous **un autre pseudo** depuis une fenêtre de navigation privée ou un autre appareil (le code d'invitation limite ça aux gens du groupe). Le contrôle par IP est inutile : tout le monde partage le même réseau.
+- Un joueur peut rejouer la grille du jour sous **un autre pseudo** depuis une fenêtre de navigation privée ou un autre appareil (le code d'invitation limite ça aux gens du groupe). Il peut aussi supprimer son compte puis en recréer un : son essai du jour est effacé avec lui. Le contrôle par IP est inutile : tout le monde partage le même réseau.
 - Un joueur qui vide les données de son navigateur perd son jeton : il doit reprendre un nouveau pseudo (ou tu supprimes l'ancien pour qu'il le reprenne).
 - Les planchers de temps et les quotas sont des constantes en haut de `worker.js` : ajuste-les si un joueur honnête est bloqué.
 
