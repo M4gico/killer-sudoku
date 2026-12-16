@@ -257,6 +257,21 @@
   .actions button:hover { background: var(--btn-h); }
   .actions button.primary { background: var(--accent); color: var(--accent-ink); grid-column: 1 / -1; }
 
+  /* bloc-notes de la cage sélectionnée */
+  .cnote-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .cnote-head h3 { margin: 0; }
+  .cnote-tag { font-size: .74rem; font-weight: 700; color: var(--accent); background: var(--btn); border-radius: 99px; padding: 2px 9px; white-space: nowrap; }
+  .cnote textarea {
+    display: block; width: 100%; box-sizing: border-box; resize: vertical; min-height: 96px; max-height: 320px;
+    border: 1px solid var(--thin); border-radius: 10px; background: var(--cellbg); color: var(--ink);
+    padding: 8px 10px; font: inherit; font-size: .88rem; line-height: 1.45;
+  }
+  .cnote textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .cnote textarea:disabled { background: transparent; border-style: dashed; cursor: default; }
+  .cnote textarea::placeholder { color: var(--muted); }
+  /* petite marque à côté de la somme d'une cage qui a une note */
+  .sum.noted::after { content: ""; display: inline-block; width: calc(var(--bw) * .009); height: calc(var(--bw) * .009); margin-left: 2px; vertical-align: top; border-radius: 50%; background: var(--accent); }
+
   .muted { color: var(--muted); font-size: .86rem; margin: 0; }
 
   .opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: .88rem; cursor: pointer; }
@@ -615,6 +630,15 @@
       </div>
     </div>
 
+    <!-- Bloc-notes de la cage sélectionnée : une note libre par cage, gardée avec la partie (G.cageNotes) -->
+    <div class="card cnote" id="cageNote">
+      <div class="cnote-head">
+        <h3>Notes de la cage</h3>
+        <span class="cnote-tag hidden" id="cageNoteTag"></span>
+      </div>
+      <textarea id="cageNoteText" rows="5" maxlength="500" spellcheck="false" disabled
+        placeholder="Sélectionne une case pour écrire des notes sur sa cage."></textarea>
+    </div>
 
     <div class="card actions">
       <button id="checkBtn">Vérifier</button>
@@ -1234,8 +1258,8 @@ function startGame(p, daily) {
   G = {
     level: p.level, solution: p.solution, cages: p.cages, givens: p.givens,
     values: p.givens.slice(), notes: new Array(81).fill(0), hinted: new Array(81).fill(0),
-    elapsed: 0, hints: 0, mistakes: 0, finished: false, lost: false,
-    daily: daily || null       // grille du jour : { date, startedAt, offset, genMs, sent }
+    elapsed: 0, hints: 0, mistakes: 0, finished: false, lost: false, cageNotes: {},
+    daily: daily || null      // grille du jour : { date, startedAt, offset, genMs, sent }
   };
   if (G.daily) G.elapsed = dailyElapsed();
   history = []; sel = -1; paused = false;
@@ -1409,8 +1433,10 @@ function render() {
     if (lab) {
       lab.classList.toggle('bad', badCage.has(cageOf[i]));
       lab.classList.toggle('done', doneCage.has(cageOf[i]));
+      lab.classList.toggle('noted', !!(G.cageNotes && G.cageNotes[cageOf[i]]));
     }
   }
+  renderCageNote(selCage);
   // pavé numérique
   const counts = new Array(10).fill(0);
   G.values.forEach(v => counts[v]++);
@@ -1453,9 +1479,37 @@ function fmtTime(s) {
 }
 function renderTimer() { $('#timer').textContent = G ? fmtTime(G.elapsed) : '00:00'; }
 
+/* ---------- bloc-notes de cage ----------
+   Une note libre par cage, dans G.cageNotes = { numéro de cage: texte } (sauvegardée avec la partie,
+   jamais envoyée au serveur). La carte suit la cage de la case sélectionnée. */
+let noteCage = -2;   // cage affichée dans la carte (-1 = aucune) ; -2 force le premier affichage
+function renderCageNote(k) {
+  const ta = $('#cageNoteText'), tag = $('#cageNoteTag');
+  if (k === noteCage && document.activeElement === ta) return;   // en cours de frappe : ne pas toucher au texte
+  noteCage = k;
+  const cg = k >= 0 ? G.cages[k] : null;
+  ta.disabled = !cg;
+  ta.readOnly = !!(cg && G.finished);
+  ta.value = cg ? (G.cageNotes && G.cageNotes[k]) || '' : '';
+  ta.placeholder = cg ? 'Tes notes pour cette cage (combinaisons, pistes…)' : 'Sélectionne une case pour écrire des notes sur sa cage.';
+  tag.classList.toggle('hidden', !cg);
+  if (cg) tag.textContent = `Somme ${cg.sum} · ${cg.cells.length} case${cg.cells.length > 1 ? 's' : ''}`;
+}
+function onCageNoteInput() {
+  if (!G || noteCage < 0 || G.finished) return;
+  const txt = $('#cageNoteText').value;
+  G.cageNotes = G.cageNotes || {};
+  if (txt.trim()) G.cageNotes[noteCage] = txt; else delete G.cageNotes[noteCage];
+  const lab = cellEls[Math.min.apply(null, G.cages[noteCage].cells)].querySelector('.sum');
+  if (lab) lab.classList.toggle('noted', !!G.cageNotes[noteCage]);
+  save();
+}
+
 /* ---------- actions ---------- */
 function select(i) {
   if (paused || generating) return;
+  // un clic sur le plateau rend le clavier à la grille (sinon les chiffres iraient dans la note)
+  if (document.activeElement === $('#cageNoteText')) $('#cageNoteText').blur();
   sel = i;
   render();
 }
@@ -2522,6 +2576,7 @@ function closeTuto() {
   $('#checkBtn').onclick = check;
   $('#fillNotesBtn').onclick = fillNotes;
   $('#clearNotesBtn').onclick = clearNotes;
+  $('#cageNoteText').addEventListener('input', onCageNoteInput);
   $('#restartBtn').onclick = restart;
   $('#newBtn').onclick = () => newGame();
   $('#pauseBtn').onclick = togglePause;
@@ -2573,6 +2628,10 @@ function closeTuto() {
     }
     if (document.querySelector('.modal.show')) {
       if (e.key === 'Escape') { if ($('#nameModal').classList.contains('show')) nameDismiss(); else closeModal(); }
+      return;
+    }
+    if (e.target === $('#cageNoteText')) {   // frappe dans le bloc-notes de cage : Échap rend la main à la grille
+      if (e.key === 'Escape') { e.preventDefault(); e.target.blur(); }
       return;
     }
     if (e.ctrlKey || e.metaKey) {
