@@ -356,10 +356,15 @@
 
   kbd { font-family: inherit; font-size: .75rem; background: var(--btn); border-radius: 4px; padding: 1px 5px; border: 1px solid var(--thin); }
 
+  /* une colonne (téléphone, tablette) : les 9 chiffres sur une seule ligne, aussi grands que possible
+     (marges et écarts réduits, taille du chiffre proportionnelle à la largeur du plateau) */
   @media (max-width: 920px) {
-    .pad { grid-template-columns: repeat(9, 1fr); gap: 5px; }
-    .pad button { aspect-ratio: .82; font-size: 1.3rem; }
-    .pad button small { right: 4px; bottom: 2px; font-size: .55rem; }
+    .pad-card { padding: 10px 8px; }
+    .pad { grid-template-columns: repeat(9, 1fr); gap: 4px; }
+    .pad button { aspect-ratio: .72; border-radius: 8px; font-size: clamp(1.5rem, calc(var(--bw) * .08), 2.2rem); }
+    .pad.notes-mode button { font-size: clamp(1.1rem, calc(var(--bw) * .055), 1.6rem); }
+    .pad button small { right: 3px; bottom: 2px; font-size: .58rem; }
+    .pad-card .tools { margin-top: 8px; gap: 6px; }
   }
 
   /* ---------- Modal & toast ---------- */
@@ -442,6 +447,21 @@
   .lb-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 2px 0; border-top: 1px solid var(--thin); font-size: .8rem; color: var(--muted); }
   .lb-foot b { color: var(--ink); }
   .lb-foot button { border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); padding: 6px 10px; font-weight: 600; font-size: .8rem; }
+
+  /* Fenêtre de confirmation (askConfirm) */
+  .cf-modal { z-index: 55; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+  .modal .cf-box { width: min(360px, 100%); padding: 24px 22px 18px; }
+  .cf-icon {
+    width: 56px; height: 56px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 1.7rem; background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .cf-modal:has(.danger) .cf-icon { background: color-mix(in srgb, var(--err) 14%, transparent); }
+  .cf-box h2 { font-size: 1.3rem; }
+  .cf-text { margin: 8px 0 18px; font-size: .9rem; line-height: 1.5; color: var(--muted); }
+  .cf-text p { margin: 0 0 4px; }
+  .modal .row button.primary.danger { background: var(--err); color: #fff; }
+  .modal .row button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .modal .row button.danger:focus-visible { outline-color: var(--err); }
 
   /* Fenêtre Réglages */
   .modal .set-box { width: min(420px, 100%); text-align: left; }
@@ -573,7 +593,7 @@
         <button class="primary" id="hintNext">Étape suivante</button>
       </div>
     </div>
-    <div class="card">
+    <div class="card pad-card">
       <div class="pad" id="pad"></div>
       <div class="tools">
         <button class="tool" id="undoBtn" title="Annuler (Ctrl+Z)">
@@ -674,6 +694,18 @@
     <div class="row">
       <button id="nameSkip" title="Jouer sans pseudo (hors classement)">Plus tard</button>
       <button class="primary" id="onJoinBtn">C'est parti</button>
+    </div>
+  </div>
+</div>
+<!-- Confirmation (askConfirm) : remplace les confirm() du navigateur -->
+<div class="modal cf-modal" id="confirmModal">
+  <div class="box cf-box" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfText">
+    <div class="cf-icon" id="cfIcon" aria-hidden="true"></div>
+    <h2 id="cfTitle"></h2>
+    <div class="cf-text" id="cfText"></div>
+    <div class="row">
+      <button id="cfCancel">Annuler</button>
+      <button class="primary" id="cfOk">Confirmer</button>
     </div>
   </div>
 </div>
@@ -1964,10 +1996,14 @@ function clearNotes() {
   afterChange();
 }
 
-function restart(force) {
+async function restart(force) {
   if (!G || generating) return;
   if (G.daily) { toast('La grille du jour ne se recommence pas'); return; }
-  if (force !== true && !G.lost && !confirm('Recommencer cette grille depuis le début ?')) return;
+  if (force !== true && !G.lost && !await askConfirm({
+    icon: '🔄', title: 'Recommencer la grille ?', danger: true, ok: 'Recommencer',
+    text: ['Tous tes chiffres et tes notes seront effacés, et le chrono repartira de zéro.']
+  })) return;
+  if (!G || generating || G.daily) return;
   closeModal();
   G.values = G.givens.slice(); G.notes.fill(0); G.hinted.fill(0);
   G.elapsed = 0; G.hints = 0; G.mistakes = 0; G.finished = false; G.lost = false;
@@ -1982,13 +2018,21 @@ function hasProgress() {
   return G && !G.finished && G.values.some((v, i) => v !== G.givens[i]);
 }
 
-function newGame(level) {
+async function newGame(level) {
+  const next = level || (G ? G.level : 'easy');
+  const go = level && G && level !== G.level ? 'Passer en ' + LEVEL_NAMES[level] : 'Nouvelle partie';
   if (G && G.daily && !G.finished) {
-    if (!confirm('Quitter la grille du jour ? Le chrono continue : tu pourras la reprendre avec le bouton « Grille du jour ».')) return;
-  } else if (hasProgress() && !confirm('Abandonner la partie en cours ?')) return;
+    if (!await askConfirm({
+      icon: '⏱️', title: 'Quitter la grille du jour ?', ok: go,
+      text: ['Le chrono continue de tourner pendant ton absence.', 'Tu pourras la reprendre avec le bouton « Grille du jour ».']
+    })) return;
+  } else if (hasProgress() && !await askConfirm({
+    icon: '⚠️', title: 'Abandonner la partie ?', danger: true, ok: go,
+    text: [`Ta grille ${LEVEL_NAMES[G.level]} en cours sera perdue.`, `Une nouvelle grille ${LEVEL_NAMES[next]} va être générée.`]
+  })) return;
   closeModal();
   closeTuto();
-  requestPuzzle(level || (G ? G.level : 'easy'));
+  requestPuzzle(next);
 }
 
 function toggleNotes() { notesMode = !notesMode; render(); }
@@ -2045,7 +2089,31 @@ function lose() {
   setTimeout(() => $('#loseModal').classList.add('show'), 500);
 }
 
-function closeModal() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('show')); }
+// Fermer une fenêtre (Échap, clic à côté, autre fenêtre) annule une confirmation en attente.
+function closeModal() {
+  document.querySelectorAll('.modal').forEach(m => m.classList.remove('show'));
+  if (confirmDone) confirmDone(false);
+}
+
+// Confirmation au style du site, à la place de confirm() : await askConfirm({...}) -> true / false.
+// o = { icon, title, text: [lignes], ok, cancel, danger } ; textes posés avec textContent.
+let confirmDone = null;
+function askConfirm(o) {
+  if (confirmDone) confirmDone(false);   // une seule question à la fois
+  const m = $('#confirmModal');
+  $('#cfIcon').textContent = o.icon || '❓';
+  $('#cfTitle').textContent = o.title || 'Confirmer ?';
+  $('#cfText').replaceChildren(...[].concat(o.text || []).map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
+  $('#cfOk').textContent = o.ok || 'Confirmer';
+  $('#cfCancel').textContent = o.cancel || 'Annuler';
+  $('#cfOk').classList.toggle('danger', !!o.danger);
+  document.querySelectorAll('.modal.show').forEach(x => x.classList.remove('show'));
+  m.classList.add('show');
+  setTimeout(() => $('#cfOk').focus(), 30);
+  return new Promise(res => {
+    confirmDone = v => { confirmDone = null; m.classList.remove('show'); res(v); };
+  });
+}
 
 let toastTimer = 0;
 function toast(msg) {
@@ -2468,6 +2536,9 @@ function closeTuto() {
   $('#themeBtn').onclick = toggleTheme;
   $('#settingsBtn').onclick = () => { closeModal(); $('#settingsModal').classList.add('show'); };
   $('#settingsClose').onclick = closeModal;
+  $('#cfOk').onclick = () => { if (confirmDone) confirmDone(true); };
+  $('#cfCancel').onclick = closeModal;
+  $('#confirmModal').addEventListener('click', e => { if (e.target.id === 'confirmModal') closeModal(); });
   $('#settingsModal').addEventListener('click', e => { if (e.target.id === 'settingsModal') closeModal(); });
   document.querySelectorAll('#themeSeg button').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
   if (darkQuery) {
@@ -2523,7 +2594,8 @@ function closeTuto() {
 
   setInterval(() => {
     // fenêtre ouverte (pseudo, réglages) : le chrono attend (les fenêtres de fin ne s'ouvrent que partie terminée)
-    if (G && !G.finished && !paused && !generating && !tuto.open && document.visibilityState === 'visible' && !document.querySelector('.modal.show')) {
+    // grille du jour exclue : son chrono est recalculé depuis l'heure serveur (section EN LIGNE, dailyElapsed)
+    if (G && !G.daily && !G.finished && !paused && !generating && !tuto.open && document.visibilityState === 'visible' && !document.querySelector('.modal.show')) {
       G.elapsed++;
       renderTimer();
       if (G.elapsed % 5 === 0) save();
@@ -2671,9 +2743,17 @@ async function startDaily() {
   if (generating) return;
   const resuming = me && me.daily && me.daily.status === 'started';
   if (!resuming) {
-    const lost = hasProgress() ? '\nTa partie en cours sera abandonnée.' : '';
-    if (!confirm('Grille du jour : un seul essai.\nLe chrono démarre tout de suite et ne s\'arrête pas (pas de pause, pas d\'indice).' + lost)) return;
-  } else if (hasProgress() && !(G && G.daily) && !confirm('Abandonner la partie en cours pour reprendre la grille du jour ?')) return;
+    const lvl = me && me.daily && me.daily.level ? ' (' + LEVEL_NAMES[me.daily.level] + ')' : '';
+    if (!await askConfirm({
+      icon: '⏱️', title: 'Grille du jour' + lvl, ok: 'C\'est parti !',
+      text: ['Un seul essai : le chrono démarre tout de suite et ne s\'arrête pas.', 'Pas de pause, pas d\'indice, 3 erreurs maximum.']
+        .concat(hasProgress() ? ['Ta partie en cours sera abandonnée.'] : [])
+    })) return;
+  } else if (hasProgress() && !(G && G.daily) && !await askConfirm({
+    icon: '⏱️', title: 'Reprendre la grille du jour ?', ok: 'Reprendre',
+    text: ['Ta partie en cours sera abandonnée.', 'Le chrono de la grille du jour tourne toujours.']
+  })) return;
+  if (generating) return;
   $('#dailyBtn').disabled = true;
   let r;
   try {
