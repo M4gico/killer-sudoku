@@ -682,18 +682,30 @@
     </div>
   </div>
 </div>
-<!-- Pseudo : proposé à l'arrivée tant que le joueur n'en a pas (fermable : on peut jouer sans classement) -->
+<!-- Pseudo : proposé à l'arrivée tant que le joueur n'en a pas (fermable : on peut jouer sans classement).
+     Première visite : un 2e écran (#introStep) propose ensuite le tutoriel. -->
 <div class="modal" id="nameModal">
   <div class="box name-box" role="dialog" aria-modal="true" aria-labelledby="nameTitle">
-    <div style="font-size:2.2rem">🏆</div>
-    <h2 id="nameTitle">Choisis ton pseudo</h2>
-    <p class="muted">Pour jouer la grille du jour et apparaître au classement. Il reste lié à ce navigateur.</p>
-    <input class="name-input" id="onName" maxlength="16" placeholder="Ton pseudo" autocomplete="nickname" spellcheck="false" aria-label="Pseudo">
-    <input class="name-input hidden" id="onInvite" maxlength="64" placeholder="Code d'invitation" autocomplete="off" spellcheck="false" aria-label="Code d'invitation">
-    <p class="on-err" id="onErr" role="alert"></p>
-    <div class="row">
-      <button id="nameSkip" title="Jouer sans pseudo (hors classement)">Plus tard</button>
-      <button class="primary" id="onJoinBtn">C'est parti</button>
+    <div id="nameStep">
+      <div style="font-size:2.2rem">🏆</div>
+      <h2 id="nameTitle">Choisis ton pseudo</h2>
+      <p class="muted">Pour jouer la grille du jour et apparaître au classement. Il reste lié à ce navigateur.</p>
+      <input class="name-input" id="onName" maxlength="16" placeholder="Ton pseudo" autocomplete="nickname" spellcheck="false" aria-label="Pseudo">
+      <input class="name-input hidden" id="onInvite" maxlength="64" placeholder="Code d'invitation" autocomplete="off" spellcheck="false" aria-label="Code d'invitation">
+      <p class="on-err" id="onErr" role="alert"></p>
+      <div class="row">
+        <button id="nameSkip" title="Jouer sans pseudo (hors classement)">Plus tard</button>
+        <button class="primary" id="onJoinBtn">C'est parti</button>
+      </div>
+    </div>
+    <div id="introStep" class="hidden">
+      <div style="font-size:2.2rem">👋</div>
+      <h2 id="introTitle">Bienvenue !</h2>
+      <p class="muted">Tu veux voir comment ça marche ? Un petit tutoriel animé t'explique les règles du Killer Sudoku, pas à pas.</p>
+      <div class="row">
+        <button id="introNo">Non merci</button>
+        <button class="primary" id="introYes">Voir le tutoriel</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1167,6 +1179,9 @@ const digitsOf = m => { const a = []; for (let d = 0; d < 9; d++) if ((m >> d) &
 const LEVEL_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' };
 const K_SAVE = 'killer-sudoku-save-v1', K_BEST = 'killer-sudoku-best-v1', K_OPTS = 'killer-sudoku-opts-v1';
 const K_DAILY = 'killer-sudoku-daily-v1', K_PLAYER = 'killer-sudoku-player-v1';   // grille du jour en cours, joueur en ligne
+const K_INTRO = 'killer-sudoku-intro-v1';   // accueil de la première visite déjà montré
+// Première visite : rien n'est encore enregistré dans ce navigateur (lu avant que la partie ne soit sauvegardée).
+const FIRST_VISIT = storeGet(K_INTRO, null) == null && storeGet(K_SAVE, null) == null && storeGet(K_PLAYER, null) == null;
 
 let G = null;               // partie en cours
 let cageOf = new Int16Array(81);
@@ -2556,7 +2571,10 @@ function closeTuto() {
       else if (e.key === 'Escape') closeTuto();
       return;
     }
-    if (document.querySelector('.modal.show')) { if (e.key === 'Escape') closeModal(); return; }
+    if (document.querySelector('.modal.show')) {
+      if (e.key === 'Escape') { if ($('#nameModal').classList.contains('show')) nameDismiss(); else closeModal(); }
+      return;
+    }
     if (e.ctrlKey || e.metaKey) {
       if (e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
       return;
@@ -2688,20 +2706,47 @@ function openNameModal() {
   if (!API_URL || player || tuto.open) return;
   closeModal();
   $('#onErr').textContent = '';
+  $('#nameStep').classList.remove('hidden');
+  $('#introStep').classList.add('hidden');
+  $('#nameModal .name-box').setAttribute('aria-labelledby', 'nameTitle');
   $('#nameModal').classList.add('show');
   setTimeout(() => $('#onName').focus(), 50);
+}
+
+// Accueil de la première visite (FIRST_VISIT) : d'abord le pseudo, puis, dans la même fenêtre,
+// la proposition du tutoriel. Montré une seule fois par navigateur (K_INTRO).
+let introPending = FIRST_VISIT;
+function showIntroStep(name) {
+  introPending = false;
+  storeSet(K_INTRO, 1);
+  $('#nameStep').classList.add('hidden');
+  $('#introStep').classList.remove('hidden');
+  $('#introTitle').textContent = name ? 'Bienvenue ' + name + ' !' : 'Bienvenue !';
+  $('#nameModal .name-box').setAttribute('aria-labelledby', 'introTitle');
+  $('#nameModal').classList.add('show');
+  setTimeout(() => $('#introYes').focus(), 50);
+}
+// Sans pseudo possible (jeu hors ligne, serveur injoignable) : on passe directement à la question du tutoriel.
+function openIntroIfFirst() {
+  if (introPending && !tuto.open && !document.querySelector('.modal.show')) showIntroStep();
+}
+// « Plus tard », Échap ou clic à côté de la fenêtre de pseudo : à la première visite, on enchaîne sur le tutoriel.
+function nameDismiss() {
+  if (introPending && !$('#nameStep').classList.contains('hidden')) showIntroStep();
+  else closeModal();
 }
 
 let namePrompted = false;   // la fenêtre de pseudo ne s'ouvre d'elle-même qu'une fois par visite
 async function refreshOnline() {
   showOnline();
-  if (!API_URL) return;
+  if (!API_URL) { openIntroIfFirst(); return; }
   if (!player) {
     let reachable = false;
     try { inviteNeeded = !!(await api('')).invite; reachable = true; } catch (e) {}
     showOnline();
     // serveur joignable, aucun pseudo : on le propose (une seule fois, sans couvrir une fenêtre déjà ouverte)
     if (reachable && !player && !namePrompted && !tuto.open && !document.querySelector('.modal.show')) { namePrompted = true; openNameModal(); }
+    else if (!reachable) openIntroIfFirst();
     return;
   }
   try {
@@ -2725,8 +2770,8 @@ async function joinOnline() {
     const r = await api('/register', { method: 'POST', body: { name, invite: $('#onInvite').value.trim() } });
     player = { name: r.name, token: r.token };
     storeSet(K_PLAYER, player);
-    closeModal();
-    toast('Bienvenue ' + r.name + ' !');
+    if (introPending) showIntroStep(r.name);   // première visite : la fenêtre propose ensuite le tutoriel
+    else { closeModal(); toast('Bienvenue ' + r.name + ' !'); }
     // partie classique pas encore commencée : elle compte au classement dès maintenant
     if (G && !G.daily && !G.ranked && !G.finished && !generating && !hasProgress()) { G.elapsed = 0; renderTimer(); openRankedGame(G); }
     refreshOnline();
@@ -2926,11 +2971,13 @@ async function loadBoard(tab, silent) {
 
 (function initOnline() {
   $('#onJoinBtn').onclick = joinOnline;
-  const onKey = e => { e.stopPropagation(); if (e.key === 'Enter') joinOnline(); else if (e.key === 'Escape') closeModal(); };
+  const onKey = e => { e.stopPropagation(); if (e.key === 'Enter') joinOnline(); else if (e.key === 'Escape') nameDismiss(); };
   $('#onName').addEventListener('keydown', onKey);
   $('#onInvite').addEventListener('keydown', onKey);
-  $('#nameSkip').onclick = closeModal;
-  $('#nameModal').addEventListener('click', e => { if (e.target.id === 'nameModal') closeModal(); });
+  $('#nameSkip').onclick = nameDismiss;
+  $('#nameModal').addEventListener('click', e => { if (e.target.id === 'nameModal') nameDismiss(); });
+  $('#introYes').onclick = () => { closeModal(); openTuto(); };
+  $('#introNo').onclick = () => { closeModal(); toast('Le tutoriel reste disponible avec le bouton « Tutoriel » en haut'); };
   $('#lbJoin').onclick = openNameModal;
   $('#dailyBtn').onclick = startDaily;
   document.querySelectorAll('#boardTabs button').forEach(b => b.addEventListener('click', () => loadBoard(b.dataset.tab)));
