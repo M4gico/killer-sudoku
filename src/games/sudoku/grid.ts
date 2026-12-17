@@ -1,9 +1,6 @@
 // Géométrie d'une grille 9×9 et tables communes à tous les jeux de type sudoku.
 // Cases numérotées de 0 à 80, ligne par ligne. Un « masque » est un entier de 9 bits : bit d-1 = chiffre d.
 
-export const SIZE = 9;
-export const CELLS = 81;
-
 export const rowOf = (i: number) => (i / 9) | 0;
 export const colOf = (i: number) => i % 9;
 export const boxOf = (i: number) => ((i / 27) | 0) * 3 + (((i % 9) / 3) | 0);
@@ -51,4 +48,3 @@ for (let k = 0; k <= 9; k++) { const a: number[][] = []; for (let s = 0; s <= 45
 for (let m = 1; m < 512; m++) COMBOS[POP[m]][MSUM[m]].push(m);
 
 export const digitsOf = (m: number) => { const a: number[] = []; for (let d = 0; d < 9; d++) if ((m >> d) & 1) a.push(d + 1); return a; };
-export const bitOf = (d: number) => 1 << (d - 1);

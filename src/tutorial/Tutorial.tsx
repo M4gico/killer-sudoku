@@ -20,7 +20,6 @@ const SUM_AT = new Map(TB.cages.map((cg, k) => [Math.min(...cg.cells), k]));
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 export const tutoNextOrClose = () => tutoNext(closeTuto);
-export { tutoPrev };
 
 /** Démarre le tutoriel à l'ouverture, l'arrête à la fermeture. */
 export function useTutoLifecycle(open: boolean) {

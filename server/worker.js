@@ -20,7 +20,7 @@
 //   POST /account/delete  (jeton) { name }         -> { deleted: true }   (efface le joueur et tous ses résultats)
 // Le jeton est envoyé dans l'en-tête « Authorization: Bearer <jeton> ».
 //
-// Sécurité (détail dans DEPLOY.md, « Protections ») :
+// Sécurité (détail dans server/README.md, « Protections ») :
 //   - jeton aléatoire de 256 bits, seul son SHA-256 est stocké ;
 //   - toutes les requêtes SQL sont préparées (bind), jamais de texte concaténé ;
 //   - temps mesurés par le serveur, temps planchers par niveau, une seule fin par partie ;

@@ -1,8 +1,8 @@
 # DESIGN.md — identité visuelle du Killer Sudoku
 
 Ce document explique **pourquoi** le jeu ressemble à ce qu'il est : les inspirations, l'ambiance
-recherchée, les choix retenus et ceux écartés. Les valeurs exactes vivent dans [index.html](index.html)
-(bloc CSS « STYLE NETRO ») et, pour l'app Expo, dans [src/theme/tokens.ts](src/theme/tokens.ts) ; ce fichier en donne le sens.
+recherchée, les choix retenus et ceux écartés. Les valeurs exactes vivent dans
+[src/theme/tokens.ts](src/theme/tokens.ts) ; ce fichier en donne le sens.
 
 ## 1. L'intention
 
@@ -82,20 +82,21 @@ Calme, net, technique, jamais froid. Le rouge est rare, donc il veut dire quelqu
 
 ## 7. Couleurs
 
-Toutes les couleurs sont des variables CSS. Netro surcharge celles du Classique.
+Toutes les couleurs sont des clés de `Palette` dans [src/theme/tokens.ts](src/theme/tokens.ts) (`t.c.<clé>` dans les
+composants). Netro reprend celles du Classique et en remplace la plupart.
 
-| Rôle | Variable | Clair | Sombre |
+| Rôle | Clé | Clair | Sombre |
 |---|---|---|---|
-| Fond de page | `--bg` | `#eeeeeb` | `#0c0c0d` |
-| Cartes | `--panel` | `#fafaf8` | `#161617` |
-| Encre (texte, lignes) | `--ink` | `#121212` | `#f1f1f1` |
-| Texte secondaire | `--muted` | `#74746d` | `#8e8e89` |
-| **Accent rouge** | `--accent` | **`#d71921`** | **`#ee2a2f`** |
-| Case | `--cellbg` | `#ffffff` | `#131314` |
-| Case sélectionnée | `--sel` | `#121212` (noir) | `#f1f1f1` (blanc) |
-| Chiffre saisi | `--user` | `#55554f` | `#b9b9b4` |
-| Erreur | `--err` / `--err-bg` | `#d71921` / `#fbdad8` | `#ff4a4a` / `#3d1614` |
-| Indice, tutoriel | `--hint` / `--hint-strong` | `#fbe4e4` / `#f4b4b6` | `#361b1d` / `#6a2428` |
+| Fond de page | `bg` | `#eeeeeb` | `#0c0c0d` |
+| Cartes | `panel` | `#fafaf8` | `#161617` |
+| Encre (texte, lignes) | `ink` | `#121212` | `#f1f1f1` |
+| Texte secondaire | `muted` | `#74746d` | `#8e8e89` |
+| **Accent rouge** | `accent` | **`#d71921`** | **`#ee2a2f`** |
+| Case | `cellbg` | `#ffffff` | `#131314` |
+| Case sélectionnée | `sel` | `#121212` (noir) | `#f1f1f1` (blanc) |
+| Chiffre saisi | `user` | `#55554f` | `#b9b9b4` |
+| Erreur | `err` / `errBg` | `#d71921` / `#fbdad8` | `#ff4a4a` / `#3d1614` |
+| Indice, tutoriel | `hint` / `hintStrong` | `#fbe4e4` / `#f4b4b6` | `#361b1d` / `#6a2428` |
 
 En sombre, le rouge est un peu plus clair (`#ee2a2f`) pour garder le même éclat sur le noir.
 Le jaune moutarde des indices du Classique a été remplacé par des roses issus du rouge : il cassait
@@ -103,17 +104,20 @@ la règle de l'accent unique.
 
 ## 8. Typographie
 
-- **Texte courant** : `Segoe UI Variable Text`, `Segoe UI`, police système.
-- **Chiffres, chrono, sommes, titres** : `Cascadia Mono`, `Consolas`, police à chasse fixe système.
+- **Texte courant** : sur le web `Segoe UI Variable Text`, `Segoe UI`, police système ; sur mobile, la police
+  système du téléphone.
+- **Chiffres, chrono, sommes, titres** : sur le web `Cascadia Mono`, `Consolas`, chasse fixe système ; sur mobile,
+  la chasse fixe du téléphone (`monospace` sur Android, Menlo sur iOS).
 - **Petits titres de carte** (CLASSEMENT, etc.) : chasse fixe, espacement `.12em`.
 - **Titre du jeu** : capitales, espacement `.14em`, suivi d'un **point rouge** de 8 px (le clin d'œil
   Nothing).
 - Graisses : chiffres saisis 400, chiffres donnés 700, sommes de cage 500. La différence donné / saisi
   passe par la graisse et le gris, pas par une couleur.
 
-Seulement des polices système : la CSP du jeu interdit toute ressource extérieure, et le jeu doit rester
-un seul fichier. C'est aussi pour ça que la « matrice de points » n'a pas été retenue pour les chiffres :
-il aurait fallu la dessiner à la main.
+Seulement des polices système, héritage de l'ancien site (un seul fichier, aucune ressource extérieure).
+C'est aussi pour ça que la « matrice de points » n'a pas été retenue pour les chiffres : il aurait fallu
+la dessiner à la main. L'app peut désormais embarquer une police libre (`expo-font`) : Cascadia Mono
+n'existant pas sur Android, c'est une piste pour retrouver le même rendu des chiffres.
 
 ## 9. Formes et matière
 
@@ -152,8 +156,8 @@ continu pour décorer : en Netro, même le halo du bouton du jour est retiré.
 - **Thème** : Auto (par défaut, suit le réglage clair / sombre de l'appareil), Clair ou Sombre. Choix
   dans Réglages › Thème. Les deux thèmes doivent tenir seuls : aucun n'est une version au rabais de
   l'autre.
-- **Style** : Netro (par défaut) ou Classique. `data-style="netro"` sur `<html>`, posé avant
-  l'affichage par un script de `<head>` ; `?style=classique` force le Classique.
+- **Style** : Netro (par défaut) ou Classique, choix dans Réglages › Style (`opts.style`, appliqué par
+  `useResolvedTheme` dans [src/theme/useTheme.ts](src/theme/useTheme.ts)).
 - Le **Classique** garde son identité d'origine : fond crème, accent bleu `#2f5bd3`, sélection bleue.
   Il n'est plus retouché pour suivre Netro.
 
@@ -161,8 +165,7 @@ continu pour décorer : en Netro, même le halo du bouton du jour est retiré.
 
 À faire :
 
-- Passer par les variables (`:root[data-style="netro"]` et sa version `[data-theme="dark"]`), jamais
-  une couleur en dur dans une règle.
+- Passer par le thème (`useTheme()` → `t.c`, `t.r`, `t.f`), jamais une couleur en dur dans un composant.
 - Vérifier chaque ajout dans les **quatre** combinaisons : Netro clair, Netro sombre, Classique clair,
   Classique sombre.
 - Mettre en chasse fixe tout ce qui est un nombre (temps, rang, compteur).
@@ -172,11 +175,11 @@ continu pour décorer : en Netro, même le halo du bouton du jour est retiré.
 
 - Une deuxième couleur d'accent, un dégradé, une ombre marquée, un relief sur les touches.
 - Arrondir la grille, ses cases ou la case sélectionnée.
-- Une police ou une image chargée depuis l'extérieur.
+- Une police ou une image chargée depuis Internet (l'embarquer dans l'app si besoin).
 - Rendre la trame plus visible : elle est une matière, pas un motif.
 
 ## 14. Reste à faire
 
-- L'**icône d'onglet** (SVG dans `<link rel="icon">`) garde encore les couleurs du Classique ; une
-  version Netro (grille noire, point rouge) serait cohérente.
+- L'**icône de l'app**, l'icône d'onglet web (`favicon.png`) et l'écran de démarrage sont encore ceux du
+  modèle Expo (`assets/images/`) : à remplacer par une version Netro (grille noire, point rouge).
 - Aucune image d'aperçu de partage (`og:image`) pour l'instant.

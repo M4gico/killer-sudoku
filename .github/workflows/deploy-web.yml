@@ -1,6 +1,6 @@
 # Publie la version web de l'app Expo sur GitHub Pages.
-# Lancement manuel seulement (onglet Actions → « Publier le site web » → Run workflow), tant que l'ancien
-# index.html reste le site en ligne. Avant le premier lancement : Settings → Pages → Source : GitHub Actions.
+# Lancement manuel (onglet Actions → « Publier le site web » → Run workflow).
+# Avant le premier lancement : Settings → Pages → Source : GitHub Actions.
 name: Publier le site web
 on:
   workflow_dispatch:

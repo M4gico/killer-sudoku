@@ -256,8 +256,6 @@ export function undo() {
   afterChange(G);
 }
 
-export const hasUndo = () => history.length > 0;
-
 function afterChange(G: Game) {
   const H = get().H;
   set({ G, H: H && H.sig !== G.values.join('') ? null : H });

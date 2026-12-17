@@ -55,5 +55,3 @@ export function Rich({ html, size, color, old, strip }: { html: string; size: nu
   return <>{parse(html).kids.map(block)}</>;
 }
 
-/** Paragraphes des temps précédents d'une étape : ils restent affichés, en gris. */
-export const parseParagraphs = parse;

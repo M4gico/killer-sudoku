@@ -2,6 +2,18 @@
 - [x] Rajouter une page de note pour chaque case
 - [x] Créer une section compte et pouvoir supprimer son compte
 
+# Order 
+- [ ] Reduire le rebond d'appartion au début 
+- [ ] Changer le nom de l'app par sudok
+- [ ] Compte a rebours jusqu'à la prochaine grille du jour
+- [ ] Affichage série du nombre de jours de la grille
+- [ ] Obtention joker 2 semaines
+- [ ] Système de connexion avec mdp
+- [ ] Comparer le joueur a lui-même a la fin d'une partie 
+- [ ] Animation de complétion et de fin de partie
+- [ ] Rergarder pour le consentement au cookies
+- [ ] Faire la structure de page fixe pour le mobile
+
 # General
 - [ ] Créer des graphiques qui permettent de track la rétention des joueurs et de récupérer des stats
 - [ ] Compte a rebours jusqu'à la prochaine grille du jour
@@ -10,7 +22,7 @@
 - [ ] Si louper un jour dans la streak, possibilité d'utiliser un joker
 - [ ] Page de stat personnelle (voir son évolution de temps pour assouvir son égo d'etre meileur)
 - [ ] Classement top 10
-- [ ] Comparer le joueur a lui-même a la fin de chaque partie 
+- [ ] Comparer le joueur a lui-même a la fin de chaque partie
     - [ ] Quand système d'amis, comparer a ses amis
 - [ ] Création de groupe privés pour se comparer entre tous
 - [ ] Animations de complétion et de fin de partie

@@ -2,7 +2,8 @@
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import { tutoNextOrClose, tutoPrev } from '@/tutorial/Tutorial';
+import { tutoPrev } from '@/tutorial/engine';
+import { tutoNextOrClose } from '@/tutorial/Tutorial';
 import {
   closeModal, closeTuto, erase, escape, hint, input, moveSel, nameDismiss, tick, tickDaily, toggleNotes, togglePause,
   toggleTheme, undo, useStore
