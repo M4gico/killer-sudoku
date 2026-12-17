@@ -268,13 +268,14 @@ async function dailyFinish(request, env) {
 }
 
 // Niveau et graine du jour : HMAC-SHA256(DAILY_SECRET, date).
-// Le même pour tout le monde, impossible à deviner sans le secret.
+// La graine est la même pour tout le monde, impossible à deviner sans le secret.
+const DAILY_LEVEL = 'medium';      // grille du jour : toujours Medium
 async function dailyParams(env, date) {
   if (!env.DAILY_SECRET) throw new HttpError(500, 'DAILY_SECRET manquant dans la configuration du Worker.');
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.DAILY_SECRET),
     { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const b = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('daily:' + date)));
-  const level = (b[0] & 1) ? 'hard' : 'medium';   // grille du jour : Medium ou Hard uniquement
+  const level = DAILY_LEVEL;
   const seed = ((b[1] << 24) | (b[2] << 16) | (b[3] << 8) | b[4]) >>> 0;
   return { level, seed };
 }

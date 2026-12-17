@@ -262,6 +262,13 @@
   .cnote textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
   .cnote textarea:disabled { background: transparent; border-style: dashed; cursor: default; }
   .cnote textarea::placeholder { color: var(--muted); }
+  .cnote-foot { display: flex; justify-content: flex-end; margin-top: 8px; }
+  .cnote-del {
+    border: 1px solid color-mix(in srgb, var(--err) 45%, transparent); border-radius: 8px; padding: 5px 12px;
+    background: transparent; color: var(--err); font-weight: 600; font-size: .8rem;
+  }
+  .cnote-del:hover:not(:disabled) { background: color-mix(in srgb, var(--err) 10%, transparent); }
+  .cnote-del:disabled { opacity: .4; cursor: default; }
   /* petite marque à côté de la somme d'une cage qui a une note */
   .sum.noted::after { content: ""; display: inline-block; width: calc(var(--bw) * .009); height: calc(var(--bw) * .009); margin-left: 2px; vertical-align: top; border-radius: 50%; background: var(--accent); }
 
@@ -702,6 +709,7 @@
       </div>
       <textarea id="cageNoteText" rows="5" maxlength="500" spellcheck="false" disabled
         placeholder="Sélectionne une case pour écrire des notes sur sa cage."></textarea>
+      <div class="cnote-foot"><button class="cnote-del" id="cageNoteDel" disabled>Supprimer</button></div>
     </div>
 
   </aside>
@@ -1177,7 +1185,7 @@ function GEN(seed) {
   const CFG = {
     easy:   { sizes: [2, 2, 2, 3, 3, 3],          givens: 30 },
     medium: { sizes: [2, 2, 3, 3, 3, 4, 4],       givens: 16 },
-    hard:   { sizes: [2, 3, 3, 4, 4, 4, 5],       givens: 6 },
+    hard:   { sizes: [2, 3, 3, 4, 4, 4, 5],       givens: 12 },  // 12 (et non 6) : marche intermédiaire entre Medium et Expert
     expert: { sizes: [2, 3, 3, 4, 4, 5, 5, 6],    givens: 0 }
   };
 
@@ -1568,15 +1576,45 @@ function renderCageNote(k) {
   ta.placeholder = cg ? 'Tes notes pour cette cage (combinaisons, pistes…)' : 'Sélectionne une case pour écrire des notes sur sa cage.';
   tag.classList.toggle('hidden', !cg);
   if (cg) tag.textContent = `Somme ${cg.sum} · ${cg.cells.length} case${cg.cells.length > 1 ? 's' : ''}`;
+  updateCageNoteDel();
+}
+// « Supprimer » n'est actif que s'il y a du texte à effacer
+function updateCageNoteDel() {
+  const ta = $('#cageNoteText');
+  $('#cageNoteDel').disabled = noteCage < 0 || !G || G.finished || !ta.value;
+}
+function markCageNoted(k) {
+  const lab = cellEls[Math.min.apply(null, G.cages[k].cells)].querySelector('.sum');
+  if (lab) lab.classList.toggle('noted', !!(G.cageNotes && G.cageNotes[k]));
 }
 function onCageNoteInput() {
   if (!G || noteCage < 0 || G.finished) return;
   const txt = $('#cageNoteText').value;
   G.cageNotes = G.cageNotes || {};
   if (txt.trim()) G.cageNotes[noteCage] = txt; else delete G.cageNotes[noteCage];
-  const lab = cellEls[Math.min.apply(null, G.cages[noteCage].cells)].querySelector('.sum');
-  if (lab) lab.classList.toggle('noted', !!G.cageNotes[noteCage]);
+  markCageNoted(noteCage);
+  updateCageNoteDel();
   save();
+}
+function clearCageNote() {
+  if (!G || noteCage < 0 || G.finished) return;
+  const ta = $('#cageNoteText');
+  ta.value = '';
+  if (G.cageNotes) delete G.cageNotes[noteCage];
+  markCageNoted(noteCage);
+  updateCageNoteDel();
+  save();
+}
+// Une cage entièrement remplie avec les bons chiffres n'a plus besoin de sa note : on l'efface.
+// Le texte est gardé dans le dernier pas de l'historique, pour qu'« Annuler » le rende.
+function dropNoteIfCageDone(k) {
+  if (!G.cageNotes || !G.cageNotes[k]) return;
+  if (!G.cages[k].cells.every(j => G.values[j] === G.solution[j])) return;
+  const last = history[history.length - 1];
+  if (last) last.cn = { k, txt: G.cageNotes[k] };
+  delete G.cageNotes[k];
+  markCageNoted(k);
+  if (noteCage === k) noteCage = -2;   // force la carte à se redessiner (texte vidé)
 }
 
 /* ---------- actions ---------- */
@@ -1624,7 +1662,7 @@ function input(d) {
       if (G.mistakes >= MAX_MISTAKES) { afterChange(); lose(); return; }
       toast(`Erreur ${G.mistakes}/${MAX_MISTAKES}`);
     }
-    else place(sel, d);
+    else { place(sel, d); dropNoteIfCageDone(cageOf[sel]); }
   }
   afterChange();
 }
@@ -1641,6 +1679,12 @@ function undo() {
   if (!canEdit() || !history.length) return;
   const h = history.pop();
   G.values = h.v; G.notes = h.n; G.hinted = h.h;
+  if (h.cn) {   // note effacée par ce coup (cage complétée) : on la rend
+    G.cageNotes = G.cageNotes || {};
+    G.cageNotes[h.cn.k] = h.cn.txt;
+    markCageNoted(h.cn.k);
+    if (noteCage === h.cn.k) noteCage = -2;
+  }
   afterChange();
 }
 
@@ -2604,6 +2648,7 @@ function closeTuto() {
   $('#hintNext').onclick = hint;
   $('#hintClose').onclick = () => { clearHint(); render(); };
   $('#cageNoteText').addEventListener('input', onCageNoteInput);
+  $('#cageNoteDel').onclick = clearCageNote;
   $('#pauseBtn').onclick = togglePause;
   $('#resumeBtn').onclick = togglePause;
   $('#winClose').onclick = closeModal;

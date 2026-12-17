@@ -51,7 +51,7 @@ Le dépôt peut contenir `server/` : aucun secret n'y est écrit (le secret vit 
 ## Comment ça marche
 
 - **Pseudo** : à la première visite, le joueur choisit un pseudo (unique). Le serveur lui donne un jeton secret, gardé dans son navigateur ; il n'y a pas de mot de passe.
-- **Grille du jour** : tirée chaque jour (heure de Paris) en **Medium** ou **Hard**, la même pour tout le monde. Le serveur ne donne la grille qu'au clic sur « Grille du jour », et c'est lui qui note l'heure de départ : un seul essai, pas de pause, pas d'indice, pas de « Recommencer ». Recharger la page reprend la même grille, mais le chrono continue.
+- **Grille du jour** : tirée chaque jour (heure de Paris), toujours en **Medium**, la même pour tout le monde. Le serveur ne donne la grille qu'au clic sur « Grille du jour », et c'est lui qui note l'heure de départ : un seul essai, pas de pause, pas d'indice, pas de « Recommencer ». Recharger la page reprend la même grille, mais le chrono continue.
 - **Classements par niveau** : chaque partie classique gagnée **sans indice** envoie son temps ; le tableau garde le meilleur temps de chaque joueur.
 - **Supprimer son compte** : Réglages → « Mon compte » → « Supprimer mon compte », puis confirmation. Le serveur (`POST /api/account/delete`, pseudo redonné dans le corps) efface le joueur, ses grilles du jour et ses parties ; le pseudo redevient libre.
 
