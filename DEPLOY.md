@@ -9,6 +9,22 @@ Rien à installer : tout se fait dans le navigateur. Compte une demi-heure.
 
 ---
 
+## L'application (React Native + Expo) : en cours de remplacement de index.html
+
+Le jeu est en train de passer d'un seul `index.html` à une app Expo (Android, iOS et web avec le même code).
+Tant que l'app n'est pas au niveau, **l'ancien `index.html` reste le site en ligne** : rien ne change pour les joueurs.
+
+- Code : `src/` (logique de jeu pure dans `src/games/`, écrans dans `src/app/`, thème dans `src/theme/`).
+- Lancer en local : `npm start`, puis l'app **Expo Go** sur le téléphone (QR code), ou `npm run web` pour le navigateur.
+- Tests : `npm test` (le générateur et le moteur d'indices sont comparés à ceux de `index.html` : mêmes grilles du jour, mêmes indices).
+- Pour tester la version web locale avec l'API, ajoute `http://localhost:8081` à `ALLOWED_ORIGIN` (séparé par une virgule).
+  Les apps Android / iOS n'envoient pas d'en-tête `Origin` : elles passent sans réglage.
+- Publier la version web à la place de `index.html` : Settings → Pages → Source **GitHub Actions**, puis onglet Actions →
+  « Publier le site web » → Run workflow (`.github/workflows/deploy-web.yml`).
+- Build Android : `npx eas-cli@latest build -p android --profile preview` (APK à installer), `--profile production` pour le Play Store.
+
+---
+
 ## 1. La base de données (Cloudflare D1)
 
 1. Crée un compte gratuit sur [dash.cloudflare.com](https://dash.cloudflare.com).

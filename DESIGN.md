@@ -2,7 +2,7 @@
 
 Ce document explique **pourquoi** le jeu ressemble à ce qu'il est : les inspirations, l'ambiance
 recherchée, les choix retenus et ceux écartés. Les valeurs exactes vivent dans [index.html](index.html)
-(bloc CSS « STYLE NETRO ») ; ce fichier en donne le sens.
+(bloc CSS « STYLE NETRO ») et, pour l'app Expo, dans [src/theme/tokens.ts](src/theme/tokens.ts) ; ce fichier en donne le sens.
 
 ## 1. L'intention
 

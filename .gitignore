@@ -1,2 +1,36 @@
 CLAUDE.md
 /.claude
+/.idea
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native (générés par Expo : ne pas éditer à la main)
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+/ios
+/android
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo

@@ -1,6 +1,6 @@
 # Now
 - [x] Rajouter une page de note pour chaque case
-- [ ] Créer une section compte et pouvoir supprimer son compte
+- [x] Créer une section compte et pouvoir supprimer son compte
 
 # General
 - [ ] Créer des graphiques qui permettent de track la rétention des joueurs et de récupérer des stats
@@ -17,6 +17,7 @@
 - [ ] Réfléchir système de partage
 - [ ] Pouvoir acheter theme et cosmétique (peut aussi les gagner en tryhardant le jeu)
 - [ ] Consentement aux cookies
+- [ ] Mettre la page de jeu statique et non scrollable
 
 # Design
 - [ ] Créer theme + moodboard
