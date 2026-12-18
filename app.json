@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Killer Sudoku",
+    "name": "Sudok",
     "slug": "killer-sudoku",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "killersudoku",
+    "scheme": "sudok",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",

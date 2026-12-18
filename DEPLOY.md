@@ -1,4 +1,4 @@
-# Lancer et publier le Killer Sudoku
+# Lancer et publier Sudok
 
 Une seule base de code pour le web, Android et iOS. Toutes les commandes se lancent à la racine du projet
 (dans WebStorm : terminal avec **Alt+F12**).

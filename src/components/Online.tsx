@@ -22,12 +22,12 @@ export function Header({ width, phone }: { width: number; phone: boolean }) {
 
   const title = t.f.netro ? (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: phone ? 'auto' : undefined }}>
-      <T mono style={{ fontSize: 20, fontWeight: '500', textTransform: 'uppercase', letterSpacing: 2.8 }}>Killer Sudoku</T>
+      <T mono style={{ fontSize: 20, fontWeight: '500', textTransform: 'uppercase', letterSpacing: 2.8 }}>Sudok</T>
       <View style={{ width: 8, height: 8, borderRadius: 4, marginLeft: 6, backgroundColor: t.c.accent }} />
     </View>
   ) : (
     <T style={{ fontSize: 24.8, fontWeight: '700', letterSpacing: 0.25, marginRight: phone ? 'auto' : undefined }}>
-      Killer <T style={{ fontSize: 24.8, fontWeight: '700', color: t.c.accent }}>Sudoku</T>
+      Sudo<T style={{ fontSize: 24.8, fontWeight: '700', color: t.c.accent }}>k</T>
     </T>
   );
 

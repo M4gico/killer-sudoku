@@ -1,4 +1,4 @@
-# DESIGN.md — identité visuelle du Killer Sudoku
+# DESIGN.md — identité visuelle de Sudok
 
 Ce document explique **pourquoi** le jeu ressemble à ce qu'il est : les inspirations, l'ambiance
 recherchée, les choix retenus et ceux écartés. Les valeurs exactes vivent dans

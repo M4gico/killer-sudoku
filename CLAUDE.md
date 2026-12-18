@@ -1,6 +1,6 @@
 @AGENTS.md
 
-# Killer Sudoku
+# Sudok
 
 Jeu de killer sudoku en **React Native + Expo** (Expo Router, TypeScript), surtout pour mobile (Android d'abord) ; la même
 base de code produit la version web. D'autres jeux basés sur le sudoku viendront (voir [TODO.md](TODO.md)).

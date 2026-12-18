@@ -1,7 +1,9 @@
 // Fenêtres (victoire, défaite, pseudo / accueil, confirmation, réglages) et toast, comme sur le site.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, {
+  Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming, type EntryExitAnimationFunction
+} from 'react-native-reanimated';
 
 import {
   answerConfirm, closeModal, deleteMyAccount, joinOnline, nameDismiss, newGame, openTuto, restart, setOpt, setStyle,
@@ -13,6 +15,20 @@ import { mix } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Btn, Seg, Switch, T } from './ui';
 
+// Apparition des fenêtres : échelle 0,92 → 1 sur une courbe easeInOutBack (c2 = 1,70158 × 1,525, comme easings.net).
+// Partir de 0,92 et non de 0 garde le dépassement à moins de 1 % : on sent la courbe sans rebond marqué.
+// L'opacité suit une courbe douce à part, plus courte, pour ne pas hériter du recul de la courbe « back ».
+const popIn: EntryExitAnimationFunction = () => {
+  'worklet';
+  return {
+    initialValues: { opacity: 0, transform: [{ scale: 0.92 }] },
+    animations: {
+      opacity: withTiming(1, { duration: 200, easing: Easing.out(Easing.quad) }),
+      transform: [{ scale: withTiming(1, { duration: 360, easing: Easing.inOut(Easing.back(1.70158 * 1.525)) }) }]
+    }
+  };
+};
+
 function Shell({ children, onBackdrop, width = 380, align = 'center', blur }: { children: ReactNode; onBackdrop: () => void; width?: number; align?: 'center' | 'left'; blur?: boolean }) {
   const t = useTheme();
   return (
@@ -21,7 +37,7 @@ function Shell({ children, onBackdrop, width = 380, align = 'center', blur }: { 
       backgroundColor: 'rgba(10,12,20,0.45)', ...(blur ? ({ backdropFilter: 'blur(3px)' } as object) : {})
     }}>
       <Pressable style={{ position: 'absolute', inset: 0 }} onPress={onBackdrop} accessibilityLabel="Fermer" />
-      <Animated.View entering={ZoomIn.duration(250).springify().damping(18)} style={{
+      <Animated.View entering={popIn} style={{
         backgroundColor: t.c.panel, borderRadius: t.r.modal, paddingTop: 26, paddingHorizontal: 26, paddingBottom: 20,
         width: '100%', maxWidth: width, alignItems: align === 'center' ? 'center' : 'stretch',
         boxShadow: '0 20px 60px rgba(0,0,0,0.3)'

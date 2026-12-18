@@ -1,4 +1,4 @@
-# API du Killer Sudoku (Cloudflare Workers + D1)
+# API de Sudok (Cloudflare Workers + D1)
 
 L'API des pseudos, de la grille du jour et des classements : [worker.js](worker.js) + [schema.sql](schema.sql).
 Gratuit, rien à installer : tout se fait dans le tableau de bord Cloudflare. Lancer l'app : [DEPLOY.md](../DEPLOY.md).

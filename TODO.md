@@ -38,3 +38,4 @@
 
 # Nom 
 L'IA répond à ta place toute la journée. Ici, personne ne t'aide.
+Pour l'instant, vibe code l'app pour avoir quelque chose de potable et essaye de le montrer aux plus de mondes possibles. Si le projet devient intéressant et que tu vois de l'engouement dessus, tu apprendras comment marcheras le tout plus précisément

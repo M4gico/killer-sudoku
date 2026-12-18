@@ -1,4 +1,4 @@
-// Killer Sudoku — API en ligne (Cloudflare Worker + base D1)
+// Sudok — API en ligne (Cloudflare Worker + base D1)
 //
 // Liaisons à configurer dans le tableau de bord du Worker :
 //   DB              base D1 (tables : voir schema.sql)
