@@ -108,8 +108,8 @@ Les indices utilisent des roses issus du rouge pour préserver l'accent unique.
 - **Petits titres de carte** (CLASSEMENT, etc.) : chasse fixe, espacement `.12em`.
 - **Titre du jeu** : capitales, espacement `.14em`, suivi d'un **point rouge** de 8 px (le clin d'œil
   Nothing).
-- Les notes utilisent la graisse 400, les chiffres saisis 500, les sommes et les touches 600,
-  les chiffres donnés et le chrono 700.
+- Les notes utilisent la graisse 400, les chiffres saisis 400, les chiffres donnés 500,
+  les sommes et les touches 600, le chrono 700. Les chiffres font 70 % de la case et y sont centrés.
 
 Android, iOS et le web chargent les [mêmes fichiers locaux](assets/fonts/README.md) au démarrage
 avec `expo-font`. Les caractères hors du jeu latin embarqué, notamment les emoji, utilisent les
@@ -133,7 +133,7 @@ polices de secours de l'appareil.
 
 ## 10. Composants
 
-- **Case sélectionnée** : carré plein noir (blanc en sombre), chiffre et somme en couleur de case,
+- **Case sélectionnée** : carré noir (blanc en sombre) avec 15 % de transparence, chiffre et somme en couleur de case,
   notes à 70 %. Une erreur reste rouge même sélectionnée.
 - **Pavé numérique** : touches plates, chiffres en encre et en chasse fixe. Pas de couleur.
 - **Grille du jour** : carte noire pleine avec une pastille rouge « Jouer » ou « Reprendre ». Pas de halo
@@ -157,7 +157,9 @@ polices de secours de l'appareil.
 
 ## 11. Mouvement
 
-La sélection répond dès le toucher. Les fonds des cases et des sommes se fondent en 115 ms.
+La sélection répond dès le toucher. Elle apparaît directement, sans fondu.
+En build debug, Réglages › Apparence de la grille permet d'essayer d'autres valeurs ; celles retenues sont
+dans [src/theme/selection.ts](src/theme/selection.ts).
 Les onglets sont côte à côte et glissent à l'horizontale. Un appui dans la barre suit une courbe easeInOut
 (340 ms pour un onglet, 420 ms pour deux). Au doigt, la page suit le geste, puis se cale en gardant son élan,
 sans rebond ; une seule page par geste, et les bords résistent. Le point rouge glisse avec les pages.

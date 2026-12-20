@@ -71,7 +71,7 @@ const Cell = memo(function Cell(p: CellProps) {
   const { cs, pulse } = p;
   const winDelay = (r + c) * 28;
   const content = (valColor: string, noteColor: string) => p.v ? (
-    <T digits style={{ fontSize: cs * p.digit, lineHeight: cs * p.digit * 1.14, marginTop: cs * 0.15, color: valColor, fontWeight: p.valWeight }}>{p.v}</T>
+    <T digits style={{ fontSize: cs * p.digit, lineHeight: cs * p.digit * 1.16, includeFontPadding: false, color: valColor, fontWeight: p.valWeight }}>{p.v}</T>
   ) : p.notes ? (
     <View style={{ position: 'absolute', top: cs * 0.31, right: cs * 0.09, bottom: cs * 0.06, left: cs * 0.09, flexDirection: 'row', flexWrap: 'wrap' }}>
       {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => {
@@ -130,6 +130,8 @@ const CageSum = memo(function CageSum({ i, cs, bg, sum, color, noted, selected, 
     position: 'absolute' as const, left: col * cs + (col % 3 ? 1 : 2), top: row * cs + (row % 3 ? 1 : 2),
     paddingRight: 2, paddingLeft: 1, flexDirection: 'row' as const, alignItems: 'flex-start' as const
   };
+  // Le cache derrière la somme coupe les pointillés ; il s'arrête au bas des chiffres pour ne pas rogner celui de la case.
+  const mask = { position: 'absolute' as const, top: 0, left: 0, right: 0, bottom: cs * 0.05 };
   const label = (col: string) => (
     <>
       <T mono style={{ fontSize: cs * 0.27, lineHeight: cs * 0.29, fontWeight: '600', color: col }}>{sum}</T>
@@ -138,8 +140,10 @@ const CageSum = memo(function CageSum({ i, cs, bg, sum, color, noted, selected, 
   );
   return (
     <>
-      <Animated.View pointerEvents="none" style={{ ...box, backgroundColor: bg, ...bgFade({ ms, curve }) }}>{label(color)}</Animated.View>
-      {flat ? <SelLayer on={selected} ms={ms} curve={curve} style={{ ...box, backgroundColor: flat }}>{label(color)}</SelLayer> : null}
+      <View pointerEvents="none" style={box}>
+        <Animated.View style={{ ...mask, backgroundColor: bg, ...bgFade({ ms, curve }) }} />{label(color)}
+      </View>
+      {flat ? <SelLayer on={selected} ms={ms} curve={curve} style={box}><View style={{ ...mask, backgroundColor: flat }} />{label(color)}</SelLayer> : null}
       {flat && ink ? <SelLayer on={selected} ink ms={ms} curve={curve} style={box}>{label(ink)}</SelLayer> : null}
     </>
   );

@@ -13,9 +13,9 @@ export function useResolvedTheme(): Theme {
   return useMemo(() => makeTheme(dark ? 'dark' : 'light'), [dark]);
 }
 
-/** Réglages d'essai de la grille, complétés par les valeurs par défaut. */
+/** Apparence de la grille : valeurs retenues, modifiables seulement en build debug. */
 export function useSelStyle(): SelStyle {
-  const s = useStore(st => st.opts.selStyle);
+  const s = useStore(st => __DEV__ ? st.opts.selStyle : undefined);
   return useMemo(() => ({ ...SEL_DEFAULT, ...s }), [s]);
 }
 

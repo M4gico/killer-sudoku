@@ -1,5 +1,5 @@
 // Réglages d'essai de la grille (sélection, chiffres, espaces, thème), sous la grille (ou à sa droite sur grand écran) : elle reste visible et
-// jouable pendant les essais. À retirer une fois les valeurs choisies (voir src/theme/selection.ts).
+// jouable pendant les essais. Build debug seulement ; les valeurs retenues sont dans src/theme/selection.ts.
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ScrollView, View, type GestureResponderEvent } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -99,7 +99,7 @@ function Controls() {
       ) : null}
       <Btn onPress={() => setSelStyle(null)} accessibilityRole="button" hoverStyle={{ backgroundColor: t.c.btnH }}
         style={{ height: 44, marginTop: 8, borderRadius: t.r.btn, backgroundColor: t.c.btn, alignItems: 'center', justifyContent: 'center' }}>
-        <T style={{ fontSize: 14.5, fontWeight: '600' }}>Valeurs d&apos;origine</T>
+        <T style={{ fontSize: 14.5, fontWeight: '600' }}>Valeurs retenues</T>
       </Btn>
     </>
   );
@@ -107,7 +107,7 @@ function Controls() {
 
 /**
  * height : place libre sous la grille ; null sur grand écran (carte dans le volet de droite).
- * auto : espace entre sections choisi par l'app. peek : seul le curseur d'espace reste affiché, par-dessus le vrai écran.
+ * auto : espace entre sections choisi par l'app. peek : curseur d'espace tenu, le panneau s'efface et seule la valeur reste affichée.
  */
 export function SelectionPanel({ width, height, bottom, auto, peek, onPeek }: {
   width: number; height: number | null; bottom: number; auto: number; peek: boolean; onPeek: (on: boolean) => void;
@@ -139,10 +139,13 @@ export function SelectionPanel({ width, height, bottom, auto, peek, onPeek }: {
       ...(peek ? null : { backgroundColor: t.c.panel, boxShadow: '0 -12px 30px rgba(0,0,0,0.08)' }),
       borderTopLeftRadius: t.r.card, borderTopRightRadius: t.r.card
     }}>
+      {peek ? (
+        <View pointerEvents="none" style={{ position: 'absolute', top: -140, alignSelf: 'center', backgroundColor: t.c.accent, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 18 }}>
+          <T mono style={{ fontSize: 18, fontWeight: '700', color: t.c.accentInk }}>{space ?? auto} px</T>
+        </View>
+      ) : null}
       <View style={[{ paddingHorizontal: 16, paddingBottom: 4 }, hidden]}>{head}</View>
-      <ScrollView bounces={false} style={[{ flex: 1 }, hidden]} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}><Controls /></ScrollView>
-      {/* toujours visible, sous les autres réglages : c'est la zone libre du vrai écran */}
-      <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: Math.max(bottom - 8, 8), backgroundColor: t.c.panel, borderTopWidth: 1, borderTopColor: t.c.thin }}>{spacing}</View>
+      <ScrollView bounces={false} scrollEnabled={!peek} style={[{ flex: 1 }, hidden]} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: Math.max(bottom, 16) }}>{spacing}<Controls /></ScrollView>
     </View>
   );
 }

@@ -1,5 +1,5 @@
-// Réglages d'essai de la grille (panneau « Apparence de la grille »). Une fois les valeurs choisies par l'auteur,
-// les écrire en dur et retirer SelStyle, opts.selStyle et SelectionPanel.
+// Apparence de la grille. SEL_DEFAULT = valeurs retenues, seules utilisées en production ; le panneau « Apparence de la
+// grille » permet d'en essayer d'autres en build debug (__DEV__).
 import { mix, type Palette } from './tokens';
 
 export type SelCurve = 'linear' | 'in' | 'out' | 'inout' | 'snap';
@@ -22,7 +22,7 @@ export interface SelStyle {
   space: number | null;
 }
 
-export const SEL_DEFAULT: SelStyle = { color: 'inverse', transparency: 0, fade: true, curve: 'out', ms: 115, digit: 70, given: 700, user: 500, space: null };
+export const SEL_DEFAULT: SelStyle = { color: 'inverse', transparency: 15, fade: false, curve: 'out', ms: 115, digit: 70, given: 500, user: 400, space: null };
 
 export const SEL_CURVES: { key: SelCurve; label: string; pts: [number, number, number, number] }[] = [
   { key: 'linear', label: 'Linéaire', pts: [0, 0, 1, 1] },

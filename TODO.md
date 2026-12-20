@@ -1,21 +1,19 @@
-# Now
-- [x] Rajouter une page de note pour chaque case
-- [x] Créer une section compte et pouvoir supprimer son compte
-
 # Order 
 - [x] Reduire le rebond d'appartion au début 
 - [x] Changer le nom de l'app par sudok
 - [ ] Compte a rebours jusqu'à la prochaine grille du jour
-- [ ] Affichage série du nombre de jours de la grille
+- [x] Affichage série du nombre de jours de la grille
 - [ ] Obtention joker 2 semaines
 - [ ] Système de connexion avec mdp
 - [ ] Refaire tutoriel
 - [ ] Refaire design pop up
-- [ ] Pour changer de tab, pouvoir slide vers les cotés
+- [x] Pour changer de tab, pouvoir slide vers les cotés
+  - [ ] Revoir curve et vitesse de déplacement
 - [ ] Comparer le joueur a lui-même a la fin d'une partie 
 - [ ] Animation de complétion et de fin de partie
 - [ ] Rergarder pour le consentement au cookies
 - [ ] Faire la structure de page fixe pour le mobile
+- [ ] Ajouter style de jeu sudoku
 
 # General
 - [ ] Créer des graphiques qui permettent de track la rétention des joueurs et de récupérer des stats

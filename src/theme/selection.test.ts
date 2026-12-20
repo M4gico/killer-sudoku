@@ -5,8 +5,8 @@ import { makeTheme } from './tokens';
 
 describe.each(['light', 'dark'] as const)('Sélection en thème %s', mode => {
   const { c } = makeTheme(mode);
-  test('les valeurs par défaut gardent la case inversée pleine', () => {
-    expect(selectionLook(c, SEL_DEFAULT, c.cellbg, false)).toEqual({ fill: c.sel, opacity: 1, flat: c.sel, ink: c.cellbg, err: c.err });
+  test('les valeurs retenues : case inversée, 15 % de transparence, chiffre clair', () => {
+    expect(selectionLook(c, SEL_DEFAULT, c.cellbg, false)).toMatchObject({ fill: c.sel, opacity: 0.85, ink: c.cellbg, err: c.err });
   });
   test('le chiffre reste lisible à toutes les transparences', () => {
     for (const color of ['inverse', 'red'] as const) for (let transparency = 0; transparency <= 90; transparency += 5) {
