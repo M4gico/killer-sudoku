@@ -1,29 +1,32 @@
-// Effets globaux de l'écran de jeu : chrono et clavier (web).
+// Effets de l'app : chrono (écran de partie) et clavier (web).
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { tutoPrev } from '@/tutorial/engine';
 import { tutoNextOrClose } from '@/tutorial/Tutorial';
+import { leaveEnd } from './nav';
 import {
-  closeModal, closeTuto, erase, escape, hint, input, moveSel, nameDismiss, tick, tickDaily, toggleNotes, togglePause,
-  toggleTheme, undo, useStore
+  closeModal, closeTuto, erase, escape, hint, input, moveSel, nameDismiss, tick, tickDaily, toggleNotes, toggleTheme, undo,
+  useStore
 } from './store';
 
 /** Chrono : +1 s par seconde (partie classique), recalcul depuis l'heure serveur (grille du jour). */
 export function useGameClock() {
   useEffect(() => {
     const iv = setInterval(() => {
-      // fenêtre ouverte (pseudo, réglages) : le chrono attend ; grille du jour exclue (chrono serveur)
+      // fenêtre ouverte (menu, réglages) : le chrono attend, sauf pour les notes de cage et l'essai de la
+      // sélection, qui laissent voir la grille ;
+      // grille du jour exclue (chrono serveur)
       const s = useStore.getState(), G = s.G;
-      if (G && !G.daily && !G.finished && !s.paused && !s.generating && !s.tutoOpen && AppState.currentState === 'active' && !s.modal) tick();
+      if (G && !G.daily && !G.finished && !s.generating && !s.tutoOpen && AppState.currentState === 'active' && (!s.modal || s.modal === 'notes' || s.modal === 'selection')) tick();
     }, 1000);
     const ivd = setInterval(tickDaily, 500);
     return () => { clearInterval(iv); clearInterval(ivd); };
   }, []);
 }
 
-/** Raccourcis clavier du site (web uniquement). */
-export function useWebKeyboard() {
+/** Raccourcis clavier (web uniquement). inGame : l'écran de partie est affiché ; ailleurs, seules les fenêtres répondent. */
+export function useWebKeyboard(inGame: boolean) {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
@@ -39,9 +42,11 @@ export function useWebKeyboard() {
         return;
       }
       if (s.modal) {
-        if (e.key === 'Escape') { if (s.modal === 'name') nameDismiss(); else closeModal(); }
+        if (e.key === 'Escape') { if (s.modal === 'name') nameDismiss(); else if (s.modal === 'end') leaveEnd(); else closeModal(); }
+        else if (s.modal === 'selection' && e.key.startsWith('Arrow')) { e.preventDefault(); moveSel(e.key as Parameters<typeof moveSel>[0]); }
         return;
       }
+      if (!inGame) return;
       if (typing) {   // frappe dans le bloc-notes de cage : Échap rend la main à la grille
         if (e.key === 'Escape') { e.preventDefault(); target!.blur(); }
         return;
@@ -64,7 +69,6 @@ export function useWebKeyboard() {
       const k = e.key.toLowerCase();
       if (k === 'n') toggleNotes();
       else if (k === 'h') hint();
-      else if (k === 'p') togglePause();
       else if (k === 't') {
         const o = s.opts.theme;
         const dark = o === 'dark' || (o === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
@@ -73,7 +77,7 @@ export function useWebKeyboard() {
       else if (k === 'u') undo();
       else if (k === 'escape') escape();
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
+    document.addEventListener('keydown', onKey, true);   // capture : les champs de texte retiennent Échap
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [inGame]);
 }

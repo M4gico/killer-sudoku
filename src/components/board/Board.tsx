@@ -1,83 +1,168 @@
 // Plateau de killer sudoku : cases, lignes et pointillés de cages (SVG), sommes, notes, surbrillances,
-// animations (erreur, vague de victoire) et écrans « Génération… » / « Pause ».
-import { memo, useEffect, useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+// animations de sélection, de saisie et de victoire, écran « Génération… ».
+import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Pressable, View, type ViewStyle } from 'react-native';
 import Animated, {
-  Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming
+  cubicBezier, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
+import { useShallow } from 'zustand/react/shallow';
 
 import { cagePathD, cageIndex, colorCages, computeConflicts, gridLines, isPeer } from '@/games/killer/game';
 import { colOf, rowOf } from '@/games/sudoku/grid';
-import { select, togglePause, useStore } from '@/state/store';
-import { alpha, cardShadow, type Theme } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
-import { Btn, T } from '../ui';
+import { select, useStore } from '@/state/store';
+import { SEL_CURVES, selectionLook, type SelCurve, type Weight } from '@/theme/selection';
+import { alpha, strokesFor } from '@/theme/tokens';
+import { useSelStyle, useTheme } from '@/theme/useTheme';
+import { T } from '../ui';
+import { completion, type Pulse } from './completion';
 
 const LINES = gridLines();
 
-interface CellProps {
-  i: number; cs: number; bw: number; bg: string; v: number; notes: number; hl: number;
-  valColor: string; valWeight: '400' | '500' | '700'; noteColor: string; hlColor: string;
-  flashKey: number; waveKey: number; errBg: string; sameBg: string; t: Theme;
+/** Bords de cage de la seule case i : redessinés en clair par-dessus la sélection. */
+function cellEdges(i: number, cageOf: Int16Array, o = 8): string {
+  const r = rowOf(i), c = colOf(i), x0 = c * 100, y0 = r * 100, x1 = x0 + 100, y1 = y0 + 100, k = cageOf[i];
+  const T = r > 0 && cageOf[i - 9] === k, B = r < 8 && cageOf[i + 9] === k, L = c > 0 && cageOf[i - 1] === k, R = c < 8 && cageOf[i + 1] === k;
+  const xa = L ? x0 : x0 + o, xb = R ? x1 : x1 - o, ya = T ? y0 : y0 + o, yb = B ? y1 : y1 - o;
+  return (T ? '' : `M${xa} ${y0 + o}H${xb}`) + (B ? '' : `M${xa} ${y1 - o}H${xb}`) + (L ? '' : `M${x0 + o} ${ya}V${yb}`) + (R ? '' : `M${x1 - o} ${ya}V${yb}`);
 }
 
+interface Fade { ms: number; curve: SelCurve }
+const easing = <L, B>(linear: L, bezier: (...p: [number, number, number, number]) => B) =>
+  Object.fromEntries(SEL_CURVES.map(c => [c.key, c.key === 'linear' ? linear : bezier(...c.pts)])) as Record<SelCurve, L | B>;
+const CSS_EASE = easing('linear' as const, cubicBezier), JS_EASE = easing(Easing.linear, Easing.bezier);
+const bgFade = (f: Fade) => ({ transitionProperty: 'backgroundColor' as const, transitionDuration: f.ms, transitionTimingFunction: CSS_EASE[f.curve] });
+
+/**
+ * Calque de la sélection, posé sur la case normale. Son opacité part toujours de sa valeur du moment : un changement
+ * de case rapide ne provoque ni saut ni clignotement. `ink` : calque des chiffres ; il bascule vite, au milieu du
+ * fondu, car à cet instant le fond et le chiffre ont presque la même teinte.
+ */
+function SelLayer({ on, to = 1, ink = false, ms, curve, style, children }: Fade & {
+  on: boolean; to?: number; ink?: boolean; style: ViewStyle; children?: ReactNode;
+}) {
+  const p = useSharedValue(0);
+  useEffect(() => { p.value = withTiming(on ? 1 : 0, { duration: ms, easing: JS_EASE[curve] }); }, [on, ms, curve, p]);
+  const a = useAnimatedStyle(() => ({ opacity: ink ? Math.min(1, Math.max(0, (p.value - 0.35) / 0.3)) : p.value * to }));
+  return <Animated.View aria-hidden pointerEvents="none" style={[style, ms ? a : { opacity: on ? to : 0 }]}>{children}</Animated.View>;
+}
+/** Nombre de cases qui gardent leur calque : celle choisie, et les précédentes le temps de s'effacer. */
+const LAYERS = 6;
+
+interface CellProps {
+  i: number; cs: number; bg: string; v: number; notes: number; hl: number;
+  valColor: string; valWeight: Weight; digit: number; noteColor: string; hlColor: string;
+  effectKey: number; pulse?: Pulse; won: boolean; ms: number; curve: SelCurve;
+  selected: boolean;
+  /** calque de sélection (null : jamais choisie récemment) : fond, opacité et couleurs du contenu posé dessus */
+  selFill: string | null; selOpacity?: number; selVal?: string; selNote?: string;
+}
+
+const ripple = { from: { opacity: 0 }, '30%': { opacity: 0.18 }, to: { opacity: 0 } };
+const bloom = {
+  from: { opacity: 0, transform: [{ scale: 0.35 }] },
+  '38%': { opacity: 0.24, transform: [{ scale: 1 }] },
+  to: { opacity: 0, transform: [{ scale: 1 }] }
+};
+
 const Cell = memo(function Cell(p: CellProps) {
+  const { c: colors } = useTheme();
   const r = rowOf(p.i), c = colOf(p.i);
-  const flash = useSharedValue(0), scale = useSharedValue(1), wave = useSharedValue(0);
-
-  useEffect(() => {
-    if (!p.flashKey) return;
-    // case qui s'allume en rouge pâle : maintenu 60 % du temps puis s'efface (1,6 s)
-    flash.value = 1;
-    flash.value = withDelay(960, withTiming(0, { duration: 640 }));
-  }, [p.flashKey, flash]);
-
-  useEffect(() => {
-    if (!p.waveKey) return;
-    const d = (r + c) * 28;
-    scale.value = withDelay(d, withSequence(withTiming(0.82, { duration: 360, easing: Easing.inOut(Easing.ease) }), withTiming(1, { duration: 540, easing: Easing.inOut(Easing.ease) })));
-    wave.value = withDelay(d, withSequence(withTiming(1, { duration: 360 }), withTiming(0, { duration: 540 })));
-  }, [p.waveKey, r, c, scale, wave]);
-
-  const aCell = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  const aFlash = useAnimatedStyle(() => ({ opacity: flash.value }));
-  const aWave = useAnimatedStyle(() => ({ opacity: wave.value }));
-
-  const { cs, bw } = p;
+  const { cs, pulse } = p;
+  const winDelay = (r + c) * 28;
+  const content = (valColor: string, noteColor: string) => p.v ? (
+    <T digits style={{ fontSize: cs * p.digit, lineHeight: cs * p.digit * 1.14, marginTop: cs * 0.15, color: valColor, fontWeight: p.valWeight }}>{p.v}</T>
+  ) : p.notes ? (
+    <View style={{ position: 'absolute', top: cs * 0.31, right: cs * 0.09, bottom: cs * 0.06, left: cs * 0.09, flexDirection: 'row', flexWrap: 'wrap' }}>
+      {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => {
+        const on = (p.notes >> (d - 1)) & 1, isHl = p.hl === d;
+        return (
+          <View key={d} style={{ width: '33.333%', height: '33.333%', alignItems: 'center', justifyContent: 'center' }}>
+            {on ? <T mono style={{ fontSize: cs * 0.25, lineHeight: cs * 0.27, color: isHl ? p.hlColor : noteColor, fontWeight: isHl ? '700' : '400' }}>{d}</T> : null}
+          </View>
+        );
+      })}
+    </View>
+  ) : null;
   return (
-    <Animated.View style={[{ position: 'absolute', left: c * cs, top: r * cs, width: cs, height: cs, backgroundColor: p.bg }, aCell]}>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', inset: 0, backgroundColor: p.errBg }, aFlash]} />
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', inset: 0, backgroundColor: p.sameBg }, aWave]} />
+    <Animated.View style={{
+      position: 'absolute', left: c * cs, top: r * cs, width: cs, height: cs, backgroundColor: p.bg, ...bgFade(p),
+      ...(p.won ? {
+        animationName: { from: { transform: [{ scale: 1 }] }, '40%': { transform: [{ scale: 0.82 }] }, to: { transform: [{ scale: 1 }] } },
+        animationDuration: 900, animationDelay: winDelay, animationTimingFunction: 'ease-in-out' as const
+      } : {})
+    }}>
+      {p.selFill ? <SelLayer on={p.selected} to={p.selOpacity} ms={p.ms} curve={p.curve} style={{ position: 'absolute', inset: 0, backgroundColor: p.selFill }} /> : null}
+      {p.won ? <Animated.View pointerEvents="none" style={{
+        position: 'absolute', inset: 0, backgroundColor: colors.same, opacity: 0,
+        animationName: { from: { opacity: 0 }, '40%': { opacity: 1 }, to: { opacity: 0 } },
+        animationDuration: 900, animationDelay: winDelay
+      }} /> : pulse ? <Animated.View key={p.effectKey} pointerEvents="none" style={{
+        position: 'absolute', inset: 0, opacity: 0,
+        backgroundColor: p.selected ? colors.cellbg : colors.primary,
+        animationName: pulse.block ? bloom : ripple, animationDelay: pulse.delay,
+        animationDuration: pulse.block ? 440 : 320, animationTimingFunction: 'ease-out'
+      }} /> : p.effectKey ? <Animated.View key={p.effectKey} pointerEvents="none" style={{
+        position: 'absolute', inset: 0, backgroundColor: colors.errBg, opacity: 0,
+        animationName: { from: { opacity: 1 }, '60%': { opacity: 1 }, to: { opacity: 0 } }, animationDuration: 1600
+      }} /> : null}
       <Pressable focusable={false} onPressIn={() => select(p.i)} onPress={() => select(p.i)}
         style={{ flex: 1, alignItems: 'center', justifyContent: 'center', ...({ outlineStyle: 'none' } as object) }}>
-        {p.v ? (
-          <T mono style={{ fontSize: bw * 0.056, lineHeight: bw * 0.056 * 1.15, marginTop: cs * 0.06, color: p.valColor, fontWeight: p.valWeight }}>{p.v}</T>
-        ) : p.notes ? (
-          <View style={{ position: 'absolute', top: cs * 0.25, right: cs * 0.06, bottom: cs * 0.04, left: cs * 0.08, flexDirection: 'row', flexWrap: 'wrap' }}>
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => {
-              const on = (p.notes >> (d - 1)) & 1, isHl = p.hl === d;
-              return (
-                <View key={d} style={{ width: '33.333%', height: '33.333%', alignItems: 'center', justifyContent: 'center' }}>
-                  {on ? <T style={{ fontSize: bw * 0.019, lineHeight: bw * 0.019 * 1.1, color: isHl ? p.hlColor : p.noteColor, fontWeight: isHl ? '800' : '400' }}>{d}</T> : null}
-                </View>
-              );
-            })}
-          </View>
-        ) : null}
+        {content(p.valColor, p.noteColor)}
       </Pressable>
+      {/* même contenu dans les couleurs de la sélection, pour rester lisible pendant un fondu lent */}
+      {p.selFill ? <SelLayer on={p.selected} ink ms={p.ms} curve={p.curve} style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
+        {content(p.selVal!, p.selNote!)}
+      </SelLayer> : null}
     </Animated.View>
+  );
+});
+
+/** Les étiquettes restent au-dessus du SVG. Seules celles dont le fond ou l'état change sont redessinées.
+ *  flat, ink : couleurs de l'étiquette dans la sélection, en deux calques comme la case. */
+const CageSum = memo(function CageSum({ i, cs, bg, sum, color, noted, selected, flat, ink, ms, curve }: {
+  i: number; cs: number; bg: string; sum: number; color: string; noted: boolean; selected: boolean; flat: string | null; ink: string | null;
+  ms: number; curve: SelCurve;
+}) {
+  const { c } = useTheme();
+  const col = colOf(i), row = rowOf(i);
+  const box = {
+    position: 'absolute' as const, left: col * cs + (col % 3 ? 1 : 2), top: row * cs + (row % 3 ? 1 : 2),
+    paddingRight: 2, paddingLeft: 1, flexDirection: 'row' as const, alignItems: 'flex-start' as const
+  };
+  const label = (col: string) => (
+    <>
+      <T mono style={{ fontSize: cs * 0.27, lineHeight: cs * 0.29, fontWeight: '600', color: col }}>{sum}</T>
+      {noted ? <View style={{ width: 4, height: 4, marginLeft: 2, marginTop: 1, borderRadius: 99, backgroundColor: c.accent }} /> : null}
+    </>
+  );
+  return (
+    <>
+      <Animated.View pointerEvents="none" style={{ ...box, backgroundColor: bg, ...bgFade({ ms, curve }) }}>{label(color)}</Animated.View>
+      {flat ? <SelLayer on={selected} ms={ms} curve={curve} style={{ ...box, backgroundColor: flat }}>{label(color)}</SelLayer> : null}
+      {flat && ink ? <SelLayer on={selected} ink ms={ms} curve={curve} style={box}>{label(ink)}</SelLayer> : null}
+    </>
   );
 });
 
 export function Board({ bw }: { bw: number }) {
   const t = useTheme();
-  const G = useStore(s => s.G);
+  const reduced = useReducedMotion();
+  const st = useSelStyle();
+  const ms = reduced || !st.fade ? 0 : st.ms, curve = st.curve;
+  // Ne pas reconstruire le plateau à chaque seconde du chrono.
+  const G = useStore(useShallow(({ G: g }) => g && ({
+    values: g.values, solution: g.solution, cages: g.cages, givens: g.givens, hinted: g.hinted,
+    notes: g.notes, cageNotes: g.cageNotes, finished: g.finished, lost: g.lost
+  })));
   const sel = useStore(s => s.sel);
+  // cases quittées : leur fond s'efface pendant que l'autre apparaît
+  const [recent, setRecent] = useState<number[]>([]);
+  if (sel >= 0 && recent[recent.length - 1] !== sel) setRecent([...recent.filter(i => i !== sel), sel].slice(-LAYERS));
   const H = useStore(s => s.H);
   const opts = useStore(s => s.opts);
-  const flash = useStore(s => s.flash);
-  const wonN = useStore(s => s.wonN);
+  const entry = useStore(s => s.entry);
+  const [initialEntry] = useState(entry);
 
   const cages = G?.cages;
   const geo = useMemo(() => {
@@ -87,16 +172,22 @@ export function Board({ bw }: { bw: number }) {
     cages.forEach((cg, k) => sumAt.set(Math.min(...cg.cells), k));
     return { cageOf, colors: colorCages(cages, cageOf), sumAt, path: cagePathD(9, 9, cageOf) };
   }, [cages]);
-  const values = G?.values;
-  const conf = useMemo(() => (G && values ? computeConflicts({ cages: G.cages, values }) : null), [G, values]);
-
-  // La vague ne joue que pour la victoire de la partie affichée (pas au chargement).
-  const waveKey = G?.finished && !G.lost ? wonN : 0;
+  const values = G?.values, solution = G?.solution;
+  const conf = useMemo(() => cages && values && computeConflicts({ cages, values }), [cages, values]);
+  // Une reprise, une annulation ou une sélection ne rejoue jamais la dernière animation.
+  const cell = reduced || entry === initialEntry ? -1 : entry.cell;
+  const won = cell >= 0 && !!G?.finished && !G.lost;
+  const pulses = useMemo(() => {
+    if (cell < 0 || won || !geo || !cages || !values || !solution || values[cell] !== solution[cell]) return;
+    return completion(values, solution, cell, cages[geo.cageOf[cell]].cells);
+  }, [cell, won, geo, cages, values, solution]);
 
   const inner = bw - 6, cs = inner / 9;
-  const c = t.c, netro = t.f.netro;
+  const line = strokesFor(t, inner);
+  const c = t.c;
   const cells: React.ReactNode[] = [];
   const sums: React.ReactNode[] = [];
+  const edges: React.ReactNode[] = [];
 
   if (G && geo && conf) {
     const sv = sel >= 0 ? G.values[sel] : 0;
@@ -109,66 +200,65 @@ export function Board({ bw }: { bw: number }) {
       const given = !!G.givens[i], hinted = !!G.hinted[i] && !given;
       const isSel = i === sel;
       const peer = sel >= 0 && isPeer(i, sel);
-      const incage = !isSel && geo.cageOf[i] === selCage;
+      const incage = geo.cageOf[i] === selCage;
       const same = opts.highlightSame && !isSel && sv > 0 && v === sv;
       const conflict = conf.bad.has(i);
       const wrong = v > 0 && !given && v !== G.solution[i];
       const hf = !!hintFocus && hintFocus.has(i);
       const hn = !hf && !!hintCells && hintCells.has(i);
-      // même ordre de priorité que le CSS du site
+      // du plus discret au plus fort
       let bg = opts.colors ? c.cageColors[geo.colors[geo.cageOf[i]]] : c.cellbg;
-      if (incage) bg = c.cage;
       if (peer) bg = c.peer;
+      if (incage) bg = c.cage;
       if (same) bg = c.same;
       if (wrong) bg = c.errBg;
       if (hn) bg = c.hint;
       if (hf) bg = c.hintStrong;
-      if (isSel) bg = c.sel;
       let valColor = given ? c.given : hinted ? '#1f9d6a' : c.user;
       if (conflict || wrong) valColor = c.err;
-      if (netro && isSel && !(conflict || wrong)) valColor = c.cellbg;
-      const valWeight = given ? '700' : netro ? '400' : '500';
-      const noteColor = netro && isSel ? alpha(c.cellbg, 0.7) : c.muted;
+      const valWeight = String(given ? st.given : st.user) as Weight;
+      const look = recent.includes(i) ? selectionLook(c, st, bg, conflict || wrong) : null;
+      const pulse = pulses?.get(i);
       cells.push(
-        <Cell key={i} i={i} cs={cs} bw={bw} bg={bg} v={v} notes={v ? 0 : G.notes[i]} hl={opts.highlightSame ? sv : 0}
-          valColor={valColor} valWeight={valWeight} noteColor={noteColor} hlColor={c.accent}
-          flashKey={flash.cell === i ? flash.n : 0} waveKey={waveKey} errBg={c.errBg} sameBg={c.same} t={t} />
+        <Cell key={i} i={i} cs={cs} bg={bg} v={v} notes={v ? 0 : G.notes[i]} hl={opts.highlightSame && !v && G.notes[i] ? sv : 0}
+          valColor={valColor} valWeight={valWeight} digit={st.digit / 100} noteColor={c.user} hlColor={c.accent}
+          effectKey={pulse || (wrong && cell === i) ? entry.n : 0} pulse={pulse} won={won} ms={ms} curve={curve}
+          selected={isSel} selFill={look?.fill ?? null} selOpacity={look?.opacity}
+          selVal={look ? conflict || wrong ? look.err : look.ink ?? valColor : undefined}
+          selNote={look ? look.ink ? alpha(look.ink, 0.8) : c.ink : undefined} />
       );
       const kc = geo.sumAt.get(i);
       if (kc != null) {
-        const cg = G.cages[kc];
-        const bad = conf.badCage.has(kc), done = conf.doneCage.has(kc), noted = !!G.cageNotes?.[kc];
-        sums.push(
-          <View key={'s' + i} pointerEvents="none" style={{
-            position: 'absolute', left: colOf(i) * cs + bw * 0.004, top: rowOf(i) * cs + bw * 0.0035,
-            paddingTop: 1, paddingRight: 2, paddingBottom: 1, paddingLeft: 1, borderRadius: 2,
-            backgroundColor: bg, flexDirection: 'row', alignItems: 'flex-start'
-          }}>
-            <T mono style={{
-              fontSize: bw * 0.0215, lineHeight: bw * 0.0215 * 1.05,
-              fontWeight: netro ? '500' : done ? '600' : '700',
-              color: netro && isSel ? c.cellbg : bad ? c.err : done ? c.muted : c.ink
-            }}>{cg.sum}</T>
-            {noted ? <View style={{ width: bw * 0.009, height: bw * 0.009, marginLeft: 2, borderRadius: 99, backgroundColor: c.accent }} /> : null}
-          </View>
-        );
+        const bad = conf.badCage.has(kc), noted = !!G.cageNotes?.[kc], sum = G.cages[kc].sum;
+        const color = bad ? c.err : conf.doneCage.has(kc) ? c.muted : c.ink;
+        sums.push(<CageSum key={i} i={i} cs={cs} bg={bg} sum={sum} color={color} noted={noted} selected={isSel} flat={look?.flat ?? null} ink={look?.ink ?? null} ms={ms} curve={curve} />);
       }
+      // pointillés redessinés en clair
+      if (look?.ink) edges.push(
+        <SelLayer key={i} on={isSel} ink ms={ms} curve={curve} style={{ position: 'absolute', left: colOf(i) * cs, top: rowOf(i) * cs, width: cs, height: cs }}>
+          <Svg width={cs} height={cs} viewBox={`${colOf(i) * 100} ${rowOf(i) * 100} 100 100`}>
+            <Path d={cellEdges(i, geo.cageOf)} stroke={look.ink} strokeWidth={line.cage} fill="none" strokeDasharray={line.cageDash} strokeLinecap="round" />
+          </Svg>
+        </SelLayer>
+      );
     }
   }
 
   return (
     <View style={[{
-      width: bw, height: bw, borderWidth: 3, borderColor: c.line, borderRadius: t.r.board, overflow: 'hidden', backgroundColor: c.cellbg
-    }, cardShadow(t)]}>
+      width: bw, height: bw, borderWidth: 3,
+      borderColor: c.line, borderRadius: t.r.board, overflow: 'hidden', backgroundColor: c.cellbg
+    }]}>
       <View style={{ width: inner, height: inner }}>
         {cells}
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: inner, height: inner }}>
         <Svg width={inner} height={inner} viewBox="0 0 900 900" preserveAspectRatio="none">
-          <Path d={LINES.thin} stroke={c.thin} strokeWidth={t.stroke.thin} fill="none" />
-          {geo ? <Path d={geo.path} stroke={c.cagec} strokeWidth={t.stroke.cage} fill="none"
-            strokeDasharray={t.stroke.cageDash} strokeLinecap={t.stroke.cageRound ? 'round' : 'butt'} /> : null}
-          <Path d={LINES.thick} stroke={c.line} strokeWidth={t.stroke.thick} fill="none" />
+          <Path d={LINES.thin} stroke={c.thin} strokeWidth={line.thin} fill="none" />
+          {geo ? <Path d={geo.path} stroke={c.cagec} strokeWidth={line.cage} fill="none"
+            strokeDasharray={line.cageDash} strokeLinecap="round" /> : null}
+          <Path d={LINES.thick} stroke={c.line} strokeWidth={line.thick} fill="none" />
         </Svg>
+        {edges}
         </View>
         {sums}
       </View>
@@ -189,28 +279,17 @@ function Overlays() {
   const t = useTheme();
   const generating = useStore(s => s.generating);
   const genText = useStore(s => s.genText);
-  const paused = useStore(s => s.paused);
-  if (!generating && !paused) return null;
+  if (!generating) return null;
   const box = {
     position: 'absolute' as const, inset: 0, zIndex: 5, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 14,
     backgroundColor: alpha(t.c.cellbg, 0.82), padding: 20,
     ...({ backdropFilter: 'blur(6px)' } as object)
   };
-  if (generating) {
-    return (
-      <View style={box}>
-        <Spinner />
-        <T style={{ fontWeight: '600', textAlign: 'center' }}>{genText}</T>
-        <T muted style={{ fontWeight: '500', fontSize: 13.3, textAlign: 'center' }}>Vérification de l&apos;unicité de la solution</T>
-      </View>
-    );
-  }
   return (
     <View style={box}>
-      <T style={{ fontSize: 20.8, fontWeight: '600' }}>Pause</T>
-      <Btn onPress={togglePause} style={{ backgroundColor: t.c.accent, paddingVertical: 10, paddingHorizontal: 22, borderRadius: 10 }}>
-        <T style={{ color: t.c.accentInk, fontWeight: '600' }}>Reprendre</T>
-      </Btn>
+      <Spinner />
+      <T style={{ fontWeight: '600', textAlign: 'center' }}>{genText}</T>
+      <T muted style={{ fontWeight: '500', fontSize: 13.3, textAlign: 'center' }}>Vérification de l&apos;unicité de la solution</T>
     </View>
   );
 }

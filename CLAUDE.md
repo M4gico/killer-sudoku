@@ -9,12 +9,19 @@ l'historique git : `git show 3846a79:index.html`).
 
 ## Organisation
 
-- `src/app/` : écrans (Expo Router). Aujourd'hui un seul écran, `index.tsx` (mise en page 1, 2 ou 3 colonnes selon la largeur).
+- `src/app/` : écrans (Expo Router). `(tabs)/` = Jouer (`index.tsx`), Classement, Profil ; `partie.tsx` = la partie, plein écran
+  sans onglets. `_layout.tsx` : démarrage, bouton retour Android, fenêtres et tutoriel par-dessus les écrans.
+  Pour changer d'écran, passer par `src/state/nav.ts` (`goHome`, `playLevel`, `playDaily`…).
 - `src/games/` : logique de jeu pure, sans React. `sudoku/` = commun (unités, voisins, combos de sommes), `killer/` =
   générateur, solveur, indices, règles. Un nouveau jeu = un nouveau dossier qui implémente `GameDefinition` (`src/games/types.ts`).
 - `src/state/store.ts` : store zustand (partie, réglages, fenêtres, partie en ligne). `effects.ts` : chrono et raccourcis clavier web.
-- `src/components/` : grille (`board/Board.tsx`), panneau, fenêtres, en-tête/classements, briques d'UI (`ui.tsx`), icônes SVG.
-- `src/theme/` : jetons des styles Netro (défaut) et Classique, clair/sombre ; `computeLayout` pour la mise en page.
+- `src/components/` : grille (`board/Board.tsx`), écran de partie (`Panel.tsx` : barre, pavé, indice, notes), feuilles du bas
+  (`Sheets.tsx`), fin de partie (`End.tsx`), pseudo et confirmations (`Modals.tsx`), grille du jour et classements (`Online.tsx`),
+  onglets (`TabPager.tsx` : navigateur maison, pages qui glissent ; `TabBar.tsx` : barre et liste `TABS`), briques d'UI (`ui.tsx`), icônes SVG.
+  `Soon` (« Bientôt ») marque un emplacement réservé : série, jokers, moyenne, historique, partage, amis, connexion.
+- `src/theme/` regroupe le style unique Netro (clair/sombre), les polices et `gameLayout` pour les tailles de l'écran de partie.
+  `fonts.ts` déclare les fichiers locaux de [assets/fonts](assets/fonts/README.md). Utiliser `T mono` pour les titres
+  et compteurs. Les deux familles partagent les chiffres de Cascadia Mono avec le zéro pointé.
   Le sens des choix de design est dans [DESIGN.md](DESIGN.md).
 - `src/tutorial/` : tutoriel animé (moteur zustand `engine.ts`, rendu `Tutorial.tsx`, mini-parseur HTML `Rich.tsx`).
 - `src/online/` : appels à l'API. `src/storage/` : clé/valeur (`kv.ts` natif, `kv.web.ts` web).
@@ -43,6 +50,8 @@ l'historique git : `git show 3846a79:index.html`).
   `onPressIn`), ainsi que `focusable={false}` pour éviter le contour de focus.
 - Reanimated 4 : les propriétés d'animation CSS (`animationName`, `transitionProperty`…) doivent être dans un objet de
   style à plat, pas dans un tableau de styles avec des `null`. Courbes : `cubicBezier()` importé de `react-native-reanimated`.
+- Onglets : le geste est posé sur le cadre fixe, pas sur la rangée qui glisse (sinon il ne répond plus après la première
+  page). `preload` change à chaque mise à jour de l'état : ne précharger que les pages absentes, sinon boucle infinie.
 - Tests : importer `describe`/`test`/`expect` depuis `@jest/globals` (sinon `tsc` échoue).
 - La génération Expert tourne sur le fil JS (quelques centaines de ms sur PC). Si c'est trop lent sur téléphone,
   la déplacer sur un runtime `react-native-worklets`.

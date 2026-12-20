@@ -10,8 +10,7 @@ Le but n'était pas de réorganiser l'interface, mais de lui donner une **signat
 Nothing a la sienne alors que ses produits sont des objets numériques comme les autres : une police, des
 arrondis, une couleur, une matière qu'on reconnaît sans voir le logo.
 
-Le style qui en est sorti s'appelle **Netro**. C'est le style par défaut. L'ancien style reste disponible
-sous le nom **Classique** (Réglages › Style), pour ceux qui le préfèrent.
+**Netro** est l'unique style de Sudok. Il se décline en clair et en sombre.
 
 ## 2. Les références de départ
 
@@ -54,10 +53,10 @@ Les réponses qui ont servi de cahier des charges :
 4. **Chiffres**, quatre polices testées : grotesque, matrice de points, carrée, chasse fixe.
    → **chasse fixe**.
 5. **Touches**, deux rendus testés : plates et en relief. → **plates**.
-6. **Case sélectionnée**, cinq rendus testés : *inversée*, *origine* (bleu du Classique), *retrait*,
+6. **Case sélectionnée**, cinq rendus testés : *inversée*, *origine* (bleu), *retrait*,
    *viseur* (coins), *trame*. → **inversée**. Seule contrainte imposée : la sélection n'est **pas
    arrondie**, c'est un carré net.
-7. Passage en production : Galet + ces choix = **Netro**, style par défaut ; l'ancien = **Classique**.
+7. Ces choix et la palette Galet ont donné naissance à **Netro**.
 
 ## 5. Le mood en quelques mots
 
@@ -68,8 +67,8 @@ Calme, net, technique, jamais froid. Le rouge est rare, donc il veut dire quelqu
 
 1. **Un seul accent.** Le rouge signal `#D71921` est la seule couleur. Tout le reste est un gris
    (légèrement chaud en clair, neutre en sombre). Une deuxième couleur est un refus par défaut.
-2. **Le rouge signale.** Il marque : une erreur, le point du titre, le bouton « Jouer » du jour, les
-   indices et le tutoriel (en teintes de rouge). Il ne décore pas.
+2. **Le rouge signale.** Il marque : une erreur, le point du titre et de l'onglet actif, le bouton « Jouer »
+   du jour, les indices et le tutoriel (en teintes de rouge). Il ne décore pas.
 3. **Les chiffres sont l'image.** Chiffres, chrono, sommes de cage et titres en **chasse fixe** : ils
    s'alignent comme sur un instrument de mesure.
 4. **La matière est visible.** Trame de points en fond, cages en pointillés ronds : un rappel discret
@@ -77,13 +76,13 @@ Calme, net, technique, jamais froid. Le rouge est rare, donc il veut dire quelqu
 5. **Doux dehors, net dedans.** Cartes, boutons et pilules très arrondis ; mais la grille, ses lignes et
    la case sélectionnée restent droites et précises.
 6. **Plat.** Pas de relief, pas de dégradé, ombres à peine visibles (un liseré + un flou très léger).
-7. **Inverser plutôt que colorer.** L'état fort (case sélectionnée, bouton du jour) passe au noir plein
+7. **Inverser plutôt que colorer.** L'état fort (case sélectionnée, carte du jour, bouton principal) passe au noir plein
    avec le contenu en clair, au lieu d'ajouter une couleur.
 
 ## 7. Couleurs
 
 Toutes les couleurs sont des clés de `Palette` dans [src/theme/tokens.ts](src/theme/tokens.ts) (`t.c.<clé>` dans les
-composants). Netro reprend celles du Classique et en remplace la plupart.
+composants).
 
 | Rôle | Clé | Clair | Sombre |
 |---|---|---|---|
@@ -99,75 +98,90 @@ composants). Netro reprend celles du Classique et en remplace la plupart.
 | Indice, tutoriel | `hint` / `hintStrong` | `#fbe4e4` / `#f4b4b6` | `#361b1d` / `#6a2428` |
 
 En sombre, le rouge est un peu plus clair (`#ee2a2f`) pour garder le même éclat sur le noir.
-Le jaune moutarde des indices du Classique a été remplacé par des roses issus du rouge : il cassait
-la règle de l'accent unique.
+Les indices utilisent des roses issus du rouge pour préserver l'accent unique.
 
 ## 8. Typographie
 
-- **Texte courant** : sur le web `Segoe UI Variable Text`, `Segoe UI`, police système ; sur mobile, la police
-  système du téléphone.
-- **Chiffres, chrono, sommes, titres** : sur le web `Cascadia Mono`, `Consolas`, chasse fixe système ; sur mobile,
-  la chasse fixe du téléphone (`monospace` sur Android, Menlo sur iOS).
+- **Sudok Mono** reprend Cascadia Mono pour les chiffres, le chrono, les sommes et les titres.
+- **Sudok Sans** associe les lettres d'Inter aux dix chiffres de Cascadia Mono. Le zéro conserve
+  son point central, même dans une phrase ou un champ de saisie.
 - **Petits titres de carte** (CLASSEMENT, etc.) : chasse fixe, espacement `.12em`.
 - **Titre du jeu** : capitales, espacement `.14em`, suivi d'un **point rouge** de 8 px (le clin d'œil
   Nothing).
-- Graisses : chiffres saisis 400, chiffres donnés 700, sommes de cage 500. La différence donné / saisi
-  passe par la graisse et le gris, pas par une couleur.
+- Les notes utilisent la graisse 400, les chiffres saisis 500, les sommes et les touches 600,
+  les chiffres donnés et le chrono 700.
 
-Seulement des polices système, héritage de l'ancien site (un seul fichier, aucune ressource extérieure).
-C'est aussi pour ça que la « matrice de points » n'a pas été retenue pour les chiffres : il aurait fallu
-la dessiner à la main. L'app peut désormais embarquer une police libre (`expo-font`) : Cascadia Mono
-n'existant pas sur Android, c'est une piste pour retrouver le même rendu des chiffres.
+Android, iOS et le web chargent les [mêmes fichiers locaux](assets/fonts/README.md) au démarrage
+avec `expo-font`. Les caractères hors du jeu latin embarqué, notamment les emoji, utilisent les
+polices de secours de l'appareil.
 
 ## 9. Formes et matière
 
 | Élément | Rayon |
 |---|---|
-| Cartes, fenêtres, bouton du jour, toasts | 22 px |
-| Plateau | 18 px |
+| Cartes, fenêtres, feuilles (haut), carte du jour, toasts | 22 px |
+| Plateau | **0** avec une marge latérale minimale de 8 points, alignée sur le pavé |
 | Touches, outils, lignes du classement | 14 px |
 | Niveaux, interrupteurs, boutons ronds | pilule (999 px) |
 | Cases et case sélectionnée | **0** (carré net) |
 
 - **Trame** : un point de 1,1 px tous les 16 px sur tout le fond (noir à 12 % en clair, blanc à 10 %
   en sombre). Elle doit rester à peine visible.
-- **Grille** : lignes de bloc 3 px, lignes fines 1 px, toutes en couleur d'encre.
-- **Cages** : pointillés **ronds** (trait de 2,6 px, points espacés de 6,5 px), comme une couture.
+- **Grille** : lignes de bloc et lignes fines en couleur d'encre. Les épaisseurs sont en pixels d'écran
+  (`strokesFor`) : elles ne grossissent pas avec le plateau.
+- **Cages** : pointillés **ronds**, comme une couture ; ils passent en clair sur la case sélectionnée.
 
 ## 10. Composants
 
 - **Case sélectionnée** : carré plein noir (blanc en sombre), chiffre et somme en couleur de case,
   notes à 70 %. Une erreur reste rouge même sélectionnée.
 - **Pavé numérique** : touches plates, chiffres en encre et en chasse fixe. Pas de couleur.
-- **Bouton du jour** (quand la grille est à jouer) : carte noire pleine avec une pastille rouge
-  « Jouer ». Pas de halo animé en Netro : le contraste suffit.
+- **Grille du jour** : carte noire pleine avec une pastille rouge « Jouer » ou « Reprendre ». Pas de halo
+  animé : le contraste suffit.
+- Le bouton principal utilise l'encre pleine. Un seul par écran.
 - **Indices et tutoriel** : zones et animations en rose / rouge, jamais une autre teinte.
-- **Fenêtres** : mêmes cartes arrondies, titres en chasse fixe.
+- **Feuilles du bas** : niveaux, menu de partie, indice, notes de cage, réglages, compte. Elles montent depuis
+  le bas, à portée du pouce. L'indice ne cache pas la grille.
+- **Fenêtres centrées** : réservées au pseudo et aux confirmations.
+- **Emplacement réservé** : une fonction prévue mais absente s'affiche en gris avec « Bientôt » (`Soon`),
+  jamais avec un faux chiffre.
+
+### Écrans et navigation
+
+- **Rien ne défile** : chaque écran a des zones fixes et des espaces qui s'étirent. Le défilement n'est qu'un
+  secours pour les très petits écrans. Le classement montre le top 10, plus ta ligne épinglée.
+- **Trois onglets** : Jouer, Classement, Profil. La partie est en plein écran, sans onglets.
+- **Retour Android** : ferme la feuille ouverte, sinon quitte la partie (gardée) vers l'accueil.
+- **Grand écran** : les mêmes écrans dans une colonne de 480 px ; à partir de 920 px, l'indice et les notes de
+  cage s'affichent à droite de la grille.
 
 ## 11. Mouvement
 
-Les animations sont courtes et utiles : apparition des fenêtres (`pop`), vague sur toute la grille
-à la victoire (`wave`), case qui s'allume en rouge pâle (`flash`), et dans le tutoriel des cases qui
-s'allument (`ping`), un « ? » qui clignote et des textes qui glissent (`fadein`). Rien ne bouge en
-continu pour décorer : en Netro, même le halo du bouton du jour est retiré.
+La sélection répond dès le toucher. Les fonds des cases et des sommes se fondent en 115 ms.
+Les onglets sont côte à côte et glissent à l'horizontale. Un appui dans la barre suit une courbe easeInOut
+(340 ms pour un onglet, 420 ms pour deux). Au doigt, la page suit le geste, puis se cale en gardant son élan,
+sans rebond ; une seule page par geste, et les bords résistent. Le point rouge glisse avec les pages.
 
-## 12. Thèmes et styles
+Une ligne, une colonne ou une cage juste déclenche une onde depuis la dernière saisie.
+Un bloc terminé pulse du centre vers les coins et prend la priorité aux intersections.
+La victoire garde sa vague sur toute la grille. Une erreur éclaire la case en rouge pâle.
+Le mode de réduction des animations désactive ces effets, les fondus de sélection et le glissement des onglets (le geste reste possible).
+
+Les fenêtres apparaissent avec un léger zoom. Dans le tutoriel, les cases s'allument, un « ? »
+clignote et les textes glissent. Rien ne bouge en continu pour décorer.
+
+## 12. Apparence
 
 - **Thème** : Auto (par défaut, suit le réglage clair / sombre de l'appareil), Clair ou Sombre. Choix
   dans Réglages › Thème. Les deux thèmes doivent tenir seuls : aucun n'est une version au rabais de
   l'autre.
-- **Style** : Netro (par défaut) ou Classique, choix dans Réglages › Style (`opts.style`, appliqué par
-  `useResolvedTheme` dans [src/theme/useTheme.ts](src/theme/useTheme.ts)).
-- Le **Classique** garde son identité d'origine : fond crème, accent bleu `#2f5bd3`, sélection bleue.
-  Il n'est plus retouché pour suivre Netro.
 
 ## 13. Règles pour la suite
 
 À faire :
 
 - Passer par le thème (`useTheme()` → `t.c`, `t.r`, `t.f`), jamais une couleur en dur dans un composant.
-- Vérifier chaque ajout dans les **quatre** combinaisons : Netro clair, Netro sombre, Classique clair,
-  Classique sombre.
+- Vérifier chaque ajout en clair et en sombre.
 - Mettre en chasse fixe tout ce qui est un nombre (temps, rang, compteur).
 - Garder le rouge pour ce qui demande l'attention du joueur.
 

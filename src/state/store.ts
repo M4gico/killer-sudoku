@@ -12,21 +12,41 @@ import { colOf as COLOF, PEERS, rowOf as ROWOF } from '@/games/sudoku/grid';
 import { api, ApiError } from '@/online/api';
 import { API_URL } from '@/online/config';
 import { kvGet, kvSet, secretGet, secretSet } from '@/storage/kv';
-import type { StyleName } from '@/theme/tokens';
+import type { SelStyle } from '@/theme/selection';
 
 /* ---------- clés de sauvegarde (identiques au site) ---------- */
 export const K_SAVE = 'killer-sudoku-save-v1', K_BEST = 'killer-sudoku-best-v1', K_OPTS = 'killer-sudoku-opts-v1';
 export const K_DAILY = 'killer-sudoku-daily-v1', K_PLAYER = 'killer-sudoku-player-v1', K_INTRO = 'killer-sudoku-intro-v1';
 
 export type ThemeOpt = 'auto' | 'light' | 'dark';
-export interface Opts { showErrors: boolean; highlightSame: boolean; autoClean: boolean; colors: boolean; theme: ThemeOpt; style?: StyleName }
+export interface Opts { showErrors: boolean; highlightSame: boolean; autoClean: boolean; colors: boolean; theme: ThemeOpt; selStyle?: Partial<SelStyle> }
 export interface Player { name: string; token: string }
 interface Me { name: string; date: string; daily: { level: Level; status: 'none' | 'started' | 'won' | 'lost'; timeMs?: number } | null }
 export interface HintState { sig: string; steps: HintStep[]; step: number; level: 1 | 2 }
 export interface ConfirmOpts { icon?: string; title?: string; text?: string | string[]; ok?: string; cancel?: string; danger?: boolean; focusCancel?: boolean }
 export interface BoardRow { cls: string; rk: string | number; name: string; time: string; extra?: string }
 export type BoardTab = 'daily' | Level;
-export type ModalName = 'win' | 'lose' | 'settings' | 'name' | 'confirm';
+/** Fenêtres et feuilles : une seule ouverte à la fois. 'end' = écran de fin de partie ; 'levels', 'menu', 'notes',
+ *  'settings' et 'account' sont des feuilles qui montent du bas de l'écran ; 'selection' s'ouvre dans l'écran de partie. */
+export type ModalName = 'end' | 'levels' | 'menu' | 'notes' | 'settings' | 'account' | 'selection' | 'name' | 'confirm';
+/** Ce qu'affiche l'écran de fin de partie. */
+export interface EndInfo {
+  kind: 'won' | 'lost'; daily: boolean; level: Level; seconds: number; best: string; record: boolean;
+  mistakes: number; hints: number; progress: string;
+  rank: number | null; total: number | null;   // grille du jour : place donnée par le serveur
+  note: string;                                // précision éventuelle (envoi du temps, erreur réseau…)
+}
+/** Résumé de la grille du jour, tiré du classement du jour. */
+export interface DailyInfoPublic { date: string; level: Level; finished: number; bestMs: number | null }
+
+/** Dates courtes écrites à la main : même rendu sur web, Android et iOS, sans dépendre d'Intl. */
+const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+/** « 2026-12-18 » -> « ven. 18 déc. » */
+export function shortDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} ${MONTHS[m - 1]}`;
+}
 
 interface History { v: number[]; n: number[]; h: number[]; cn?: { k: number; txt: string } }
 
@@ -34,19 +54,19 @@ export interface State {
   G: Game | null;
   sel: number;
   notesMode: boolean;
-  paused: boolean;
   generating: boolean;
   genText: string;
-  uiLevel: Level;             // niveau surligné en haut (celui de la grille affichée ou en cours de génération)
+  uiLevel: Level;             // niveau de la grille affichée ou en cours de génération
   H: HintState | null;
   opts: Opts;
   modal: ModalName | null;
-  win: { time: string; best: string; bestLabel: string; hints: string; hintsLabel: string; text: string };
-  lose: { text: string; time: string; progress: string; retry: boolean };
+  genDaily: boolean;          // la grille en cours de génération est celle du jour
+  end: EndInfo | null;
+  best: Partial<Record<Level, number>>;   // records personnels sans indice (secondes)
+  dailyInfo: DailyInfoPublic | null;
   confirm: ConfirmOpts | null;
   toast: { msg: string; n: number; show: boolean };
-  flash: { cell: number; n: number };
-  wonN: number;               // déclenche la vague de victoire
+  entry: { cell: number; n: number }; // dernière saisie, hors sauvegarde
   tutoOpen: boolean;
   // en ligne
   player: Player | null;
@@ -63,20 +83,29 @@ export interface State {
 
 const defaultOpts: Opts = { showErrors: false, highlightSame: true, autoClean: true, colors: false, theme: 'auto' };
 
+// Les anciennes préférences de style disparaissent à la prochaine sauvegarde des réglages.
+function loadOptions(): Opts {
+  const saved = kvGet<Partial<Opts> & { style?: string }>(K_OPTS, {});
+  const opts = { ...defaultOpts, ...saved };
+  delete opts.style;
+  return opts;
+}
+
 // Première visite : rien n'est encore enregistré (lu avant que la partie ne soit sauvegardée).
 const FIRST_VISIT = kvGet(K_INTRO, null) == null && kvGet(K_SAVE, null) == null && secretGet(K_PLAYER, null) == null;
 
 export const useStore = create<State>()(() => ({
-  G: null, sel: -1, notesMode: false, paused: false, generating: false, genText: '', uiLevel: 'easy',
+  G: null, sel: -1, notesMode: false, generating: false, genText: '', uiLevel: 'easy',
   H: null,
-  opts: { ...defaultOpts, ...kvGet<Partial<Opts>>(K_OPTS, {}) },
+  opts: loadOptions(),
   modal: null,
-  win: { time: '—', best: '—', bestLabel: 'Record', hints: '0', hintsLabel: 'Indices', text: '' },
-  lose: { text: '', time: '—', progress: '—', retry: true },
+  genDaily: false,
+  end: null,
+  best: kvGet<Partial<Record<Level, number>>>(K_BEST, {}),
+  dailyInfo: null,
   confirm: null,
   toast: { msg: '', n: 0, show: false },
-  flash: { cell: -1, n: 0 },
-  wonN: 0,
+  entry: { cell: -1, n: 0 },
   tutoOpen: false,
   player: secretGet<Player | null>(K_PLAYER, null),
   me: null, meErr: '', inviteNeeded: false,
@@ -111,7 +140,8 @@ function setOpts(patch: Partial<Opts>) {
 }
 export const setOpt = (key: 'showErrors' | 'highlightSame' | 'autoClean' | 'colors', v: boolean) => setOpts({ [key]: v });
 export const setTheme = (theme: ThemeOpt) => setOpts({ theme });
-export const setStyle = (style: StyleName) => setOpts({ style });
+/** Réglages d'essai de la case sélectionnée ; null : retour aux valeurs par défaut. */
+export const setSelStyle = (patch: Partial<SelStyle> | null) => setOpts({ selStyle: patch ? { ...get().opts.selStyle, ...patch } : undefined });
 
 /** Copie modifiable de la partie (les tableaux changent à chaque coup, la solution et les cages jamais). */
 function draft(): Game {
@@ -125,7 +155,7 @@ const isCurrent = (g: Game) => get().G?.solution === g.solution;
 export function requestPuzzle(level: Level, o: { seed?: number; daily?: DailyInfo } = {}) {
   const id = ++reqId, t0 = Date.now();
   set({
-    generating: true, uiLevel: level,
+    generating: true, genDaily: !!o.daily, uiLevel: level,
     genText: o.daily ? 'Génération de la grille du jour (' + LEVEL_NAMES[level] + ')…' : 'Génération d\'une grille ' + LEVEL_NAMES[level] + '…'
   });
   // Laisse l'écran « Génération… » s'afficher avant le calcul (fil JS occupé pendant la génération).
@@ -142,7 +172,7 @@ export function requestPuzzle(level: Level, o: { seed?: number; daily?: DailyInf
 function startGame(G: Game) {
   if (G.daily) G.elapsed = dailyElapsed(G);
   history = [];
-  set({ G, sel: -1, paused: false, H: null });
+  set({ G, sel: -1, H: null, entry: { cell: -1, n: 0 } });
   save();
   if (!G.daily) openRankedGame(G);   // partie classique : le serveur l'ouvre pour qu'elle compte au classement
 }
@@ -153,32 +183,28 @@ export function restore(): boolean {
     s.hinted = s.hinted || new Array(81).fill(0);
     s.cageNotes = s.cageNotes || {};
     s.daily = null;
-    set({ G: s, uiLevel: s.level });
+    set({ G: s, uiLevel: s.level, entry: { cell: -1, n: 0 } });
     return true;
   }
   if (s && (s as Game).level) set({ uiLevel: (s as Game).level });
   return false;
 }
 
-/** Au lancement : reprend la partie sauvegardée, sinon en génère une au dernier niveau joué. */
-export function boot() {
-  if (!restore()) {
-    const s = kvGet<{ level?: Level } | null>(K_SAVE, null);
-    requestPuzzle((s && s.level) || 'easy');
-  }
-}
+/** Au lancement : retrouve la partie sauvegardée (bouton « Reprendre » de l'accueil). */
+export function boot() { if (!get().G) restore(); }
 
 /* ---------- actions de jeu ---------- */
 export function canEdit() {
-  const { G, paused, generating } = get();
-  return !!G && !G.finished && !paused && !generating;
+  const { G, generating } = get();
+  return !!G && !G.finished && !generating;
 }
 
 export function select(i: number) {
-  const { paused, generating } = get();
-  if (paused || generating) return;
+  if (get().generating || get().sel === i) return;
   set({ sel: i });
 }
+
+export function unselect() { if (get().sel >= 0) set({ sel: -1 }); }
 
 function pushHistory(G: Game) {
   history.push({ v: G.values.slice(), n: G.notes.slice(), h: G.hinted.slice() });
@@ -223,8 +249,7 @@ export function input(d: number) {
       // erreur : le chiffre reste affiché en rouge, sans nettoyer les notes
       G.values[sel] = d;
       G.mistakes = (G.mistakes || 0) + 1;
-      set({ flash: { cell: sel, n: get().flash.n + 1 } });
-      if (G.mistakes >= MAX_MISTAKES) { afterChange(G); lose(); return; }
+      if (G.mistakes >= MAX_MISTAKES) { afterChange(G, sel); lose(); return; }
       toast(`Erreur ${G.mistakes}/${MAX_MISTAKES}`);
     } else {
       const cageOf = cageOfIn(G);
@@ -232,7 +257,7 @@ export function input(d: number) {
       dropNoteIfCageDone(G, cageOf(sel));
     }
   }
-  afterChange(G);
+  afterChange(G, !notesMode && G.values[sel] ? sel : -1);
 }
 
 export function erase() {
@@ -256,22 +281,14 @@ export function undo() {
   afterChange(G);
 }
 
-function afterChange(G: Game) {
+function afterChange(G: Game, cell = -1) {
   const H = get().H;
-  set({ G, H: H && H.sig !== G.values.join('') ? null : H });
+  set({ G, entry: { cell, n: get().entry.n + 1 }, H: H && H.sig !== G.values.join('') ? null : H });
   save();
   if (G.values.every((v, i) => v === G.solution[i])) win();
 }
 
 export function toggleNotes() { set({ notesMode: !get().notesMode }); }
-
-export function togglePause() {
-  const { G, generating, paused } = get();
-  if (!G || G.finished || generating) return;
-  if (G.daily) { toast('Le chrono de la grille du jour ne s\'arrête pas'); return; }
-  set({ paused: !paused });
-  save();
-}
 
 /** Une seconde de plus au chrono (partie classique). */
 export function tick() {
@@ -317,25 +334,31 @@ export function hint() {
   else if (H.step < H.steps.length - 1) H = { ...H, step: H.step + 1, level: 1 };
   set({ H });
 }
+/** Replie le détail de l'indice (retour à la première explication de l'étape). */
+export function hintLess() { const H = get().H; if (H) set({ H: { ...H, level: 1 } }); }
 export function clearHint() { set({ H: null }); }
 
 /* ---------- fin de partie ---------- */
+function endInfo(G: Game, kind: EndInfo['kind'], o: Partial<EndInfo> = {}): EndInfo {
+  const best = get().best[G.level];
+  return {
+    kind, daily: !!G.daily, level: G.level, seconds: G.elapsed, best: best ? fmtTime(best) : '—', record: false,
+    mistakes: G.mistakes || 0, hints: G.hints, rank: null, total: null, note: '',
+    progress: Math.round(100 * G.values.filter((v, i) => v && v === G.solution[i]).length / 81) + ' %', ...o
+  };
+}
+
 function win() {
   const G = { ...get().G!, finished: true };
-  set({ G, sel: -1, wonN: get().wonN + 1 });
+  set({ G, sel: -1 });
   if (G.daily) { dailyWin(G); return; }
-  const best = kvGet<Record<string, number>>(K_BEST, {});
-  const record = !best[G.level] || G.elapsed < best[G.level];
-  if (record && G.hints === 0) { best[G.level] = G.elapsed; kvSet(K_BEST, best); }
+  const best = { ...get().best }, old = best[G.level];
+  const record = G.hints === 0 && (!old || G.elapsed < old);
+  if (record) { best[G.level] = G.elapsed; kvSet(K_BEST, best); }
   save();
-  const win = {
-    time: fmtTime(G.elapsed), best: best[G.level] ? fmtTime(best[G.level]) : '—', bestLabel: 'Record',
-    hints: String(G.hints), hintsLabel: 'Indices',
-    text: `Grille ${LEVEL_NAMES[G.level]} résolue` +
-      (record && G.hints === 0 ? ' — nouveau record !' : G.hints ? ' (les records ne comptent que sans indice).' : '.')
-  };
-  set({ win });
-  setTimeout(() => showModal('win'), 900);
+  set({ best });
+  set({ end: endInfo(G, 'won', { record, note: G.hints ? 'Les records ne comptent que sans indice.' : '' }) });
+  setTimeout(() => showModal('end'), 900);
   if (G.hints === 0) submitScore(G);
 }
 
@@ -343,56 +366,70 @@ function lose() {
   const G = { ...get().G!, finished: true, lost: true };
   set({ G, sel: -1, toast: { ...get().toast, show: false } });
   save();
-  set({
-    lose: {
-      text: G.daily
-        ? `${MAX_MISTAKES} erreurs : ta grille du jour (${LEVEL_NAMES[G.level]}) est terminée. Reviens demain !`
-        : `${MAX_MISTAKES} erreurs sur cette grille ${LEVEL_NAMES[G.level]}. Tu peux la retenter ou en lancer une nouvelle.`,
-      time: fmtTime(G.elapsed),
-      progress: Math.round(100 * G.values.filter((v, i) => v && v === G.solution[i]).length / 81) + ' %',
-      retry: !G.daily
-    }
-  });
+  set({ end: endInfo(G, 'lost', {
+    note: G.daily ? `${MAX_MISTAKES} erreurs : ta grille du jour est terminée. Reviens demain !` : `${MAX_MISTAKES} erreurs sur cette grille. Tu peux la retenter ou en lancer une nouvelle.`
+  }) });
   if (G.daily) sendDailyFinish(G).catch((e: Error) => toast('Résultat non envoyé : ' + e.message));
-  setTimeout(() => showModal('lose'), 500);
+  setTimeout(() => showModal('end'), 500);
 }
 
-// Recommencer la grille perdue (bouton « Recommencer la grille » de la fenêtre de défaite)
-export function restart() {
-  const { G: G0, generating } = get();
-  if (!G0 || generating) return;
-  if (G0.daily) { toast('La grille du jour ne se recommence pas'); return; }
+// Recommencer la grille (écran de défaite, ou menu de la partie : là, on demande confirmation s'il y a des coups à perdre)
+export async function restart() {
+  const { G: G1, generating } = get();
+  if (!G1 || generating) return;
+  if (G1.daily) { toast('La grille du jour ne se recommence pas'); return; }
+  if (hasProgress() && !await askConfirm({
+    icon: '⚠️', title: 'Recommencer la grille ?', danger: true, ok: 'Recommencer', text: 'Tes chiffres et tes notes seront effacés.'
+  })) return;
+  const G0 = get().G;
+  if (!G0 || !isCurrent(G1)) return;
   closeModal();
   const G: Game = {
     ...G0, values: G0.givens.slice(), notes: new Array(81).fill(0), hinted: new Array(81).fill(0),
     elapsed: 0, hints: 0, mistakes: 0, finished: false, lost: false
   };
   history = [];
-  set({ G, H: null, paused: false });
+  set({ G, H: null, entry: { cell: -1, n: 0 } });
   save();
 }
 
-export function hasProgress() {
+/** Abandonner la partie libre (menu de la partie) : elle est effacée, l'écran de partie revient à l'accueil. */
+export async function abandon(): Promise<void> {
   const G = get().G;
-  return !!G && !G.finished && G.values.some((v, i) => v !== G.givens[i]);
+  if (!G || G.daily) return;
+  if (hasProgress() && !await askConfirm({
+    icon: '⚠️', title: 'Abandonner la partie ?', danger: true, ok: 'Abandonner', text: `Ta grille ${LEVEL_NAMES[G.level]} en cours sera perdue.`
+  })) return;
+  if (!isCurrent(G)) return;
+  closeModal();
+  history = [];
+  kvSet(K_SAVE, null);
+  set({ G: null, sel: -1, H: null });
 }
 
-export async function newGame(level?: Level) {
+const progressOf = (G: Game | null) => !!G && !G.finished && G.values.some((v, i) => v !== G.givens[i]);
+export const hasProgress = () => progressOf(get().G);
+export const useHasProgress = () => useStore(s => progressOf(s.G));
+
+/** Nouvelle partie. warned : la perte de la partie en cours est déjà annoncée (feuille des niveaux). Faux si le joueur renonce. */
+export async function newGame(level?: Level, warned = false): Promise<boolean> {
   const G = get().G;
   const next = level || (G ? G.level : 'easy');
   const go = level && G && level !== G.level ? 'Passer en ' + LEVEL_NAMES[level] : 'Nouvelle partie';
-  if (G && G.daily && !G.finished) {
+  if (warned) { /* rien à demander */ }
+  else if (G && G.daily && !G.finished) {
     if (!await askConfirm({
       icon: '⏱️', title: 'Quitter la grille du jour ?', ok: go,
       text: ['Le chrono continue de tourner pendant ton absence.', 'Tu pourras la reprendre avec le bouton « Grille du jour ».']
-    })) return;
+    })) return false;
   } else if (hasProgress() && !await askConfirm({
     icon: '⚠️', title: 'Abandonner la partie ?', danger: true, ok: go,
     text: [`Ta grille ${LEVEL_NAMES[G!.level]} en cours sera perdue.`, `Une nouvelle grille ${LEVEL_NAMES[next]} va être générée.`]
-  })) return;
+  })) return false;
   closeModal();
   closeTuto();
   requestPuzzle(next);
+  return true;
 }
 
 /* ---------- fenêtres et toasts ---------- */
@@ -525,8 +562,8 @@ export async function deleteMyAccount() {
   const G = get().G;
   if (G && G.daily) {
     // grille du jour en cours : elle n'est plus liée à aucun compte, on revient à la partie classique
-    history = []; set({ sel: -1, H: null });
-    if (!restore()) requestPuzzle(G.level);
+    history = []; set({ G: null, sel: -1, H: null });
+    restore();
   } else if (G && G.ranked) {
     const g = { ...G };
     delete g.ranked;   // la partie classique continue, hors classement
@@ -537,31 +574,33 @@ export async function deleteMyAccount() {
   toast('Compte supprimé');
 }
 
-export async function startDaily() {
-  if (!get().player) { openNameModal(); return; }
-  if (get().generating) return;
+/** Ouvre ou reprend la grille du jour. Vrai si la partie est prête à être affichée. */
+export async function startDaily(): Promise<boolean> {
+  if (!get().player) { openNameModal(); return false; }
+  if (get().generating) return false;
   const me = get().me;
+  if (dailyState(get()).state === 'playing') return true;   // déjà en mémoire : on y retourne
   const resuming = me && me.daily && me.daily.status === 'started';
   const G0 = get().G;
   if (!resuming) {
     const lvl = me && me.daily && me.daily.level ? ' (' + LEVEL_NAMES[me.daily.level] + ')' : '';
     if (!await askConfirm({
       icon: '⏱️', title: 'Grille du jour' + lvl, ok: 'C\'est parti !',
-      text: ['Un seul essai : le chrono démarre tout de suite et ne s\'arrête pas.', 'Pas de pause, pas d\'indice, 3 erreurs maximum.']
+      text: ['Un seul essai : le chrono démarre tout de suite et ne s\'arrête pas.', 'Pas d\'indice, 3 erreurs maximum.']
         .concat(hasProgress() ? ['Ta partie en cours sera abandonnée.'] : [])
-    })) return;
+    })) return false;
   } else if (hasProgress() && !(G0 && G0.daily) && !await askConfirm({
     icon: '⏱️', title: 'Reprendre la grille du jour ?', ok: 'Reprendre',
     text: ['Ta partie en cours sera abandonnée.', 'Le chrono de la grille du jour tourne toujours.']
-  })) return;
-  if (get().generating) return;
+  })) return false;
+  if (get().generating) return false;
   let r: { date: string; level: Level; seed: number; startedAt: number; now: number };
   try {
     r = await api('/daily/start', { method: 'POST', token: token() });
   } catch (e) {
     toast((e as Error).message);
     refreshOnline();
-    return;
+    return false;
   }
   const offset = r.now - Date.now();
   const saved = kvGet<Game | null>(K_DAILY, null);
@@ -571,13 +610,14 @@ export async function startDaily() {
     const G: Game = { ...saved, daily: { ...saved.daily, startedAt: r.startedAt, offset }, hinted: saved.hinted || new Array(81).fill(0), cageNotes: saved.cageNotes || {} };
     G.elapsed = dailyElapsed(G);
     history = [];
-    set({ G, sel: -1, paused: false, H: null, uiLevel: G.level });
+    set({ G, sel: -1, H: null, uiLevel: G.level, entry: { cell: -1, n: 0 } });
     save();
   } else {
     requestPuzzle(r.level, { seed: r.seed, daily: { date: r.date, startedAt: r.startedAt, offset, genMs: 0, sent: false } });
   }
   const m = get().me;
   if (m) set({ me: { ...m, daily: { ...(m.daily || { level: r.level }), status: 'started' } } });
+  return true;
 }
 
 // Envoie la fin de la grille du jour g (gagnée ou perdue). Renvoie la réponse du serveur.
@@ -613,20 +653,15 @@ function resendPendingDaily() {
 
 async function dailyWin(g: Game) {
   save();
-  set({
-    win: {
-      time: fmtTime(g.elapsed), best: '…', bestLabel: 'Rang du jour', hints: String(g.mistakes || 0), hintsLabel: 'Erreurs',
-      text: `Grille du jour (${LEVEL_NAMES[g.level]}) résolue ! Envoi du temps…`
-    }
-  });
-  setTimeout(() => showModal('win'), 900);
+  set({ end: endInfo(g, 'won', { note: 'Envoi du temps…' }) });
+  const patch = (p: Partial<EndInfo>) => { const e = get().end; if (e && e.daily) set({ end: { ...e, ...p } }); };
+  setTimeout(() => showModal('end'), 900);
   try {
     const r = await sendDailyFinish(g);
-    set({ win: { ...get().win, time: fmtMs(r.timeMs), best: rankTxt(r.rank),
-      text: `Grille du jour (${LEVEL_NAMES[g.level]}) résolue : ${rankTxt(r.rank)} sur ${r.total} pour l'instant.` } });
+    patch({ seconds: Math.floor(r.timeMs / 1000), rank: r.rank, total: r.total, note: '' });
   } catch (e) {
     const err = e as ApiError;
-    set({ win: { ...get().win, best: '—', text: 'Temps non envoyé : ' + err.message + (err.status === 0 ? ' Nouvel essai à la prochaine ouverture.' : '') } });
+    patch({ note: 'Temps non envoyé : ' + err.message + (err.status === 0 ? ' Nouvel essai à la prochaine ouverture.' : '') });
   }
 }
 
@@ -672,14 +707,16 @@ export async function loadBoard(tab: BoardTab | null, silent?: boolean) {
     if (want === 'daily') {
       const r = await api<{ date: string; level: Level; entries: { name: string; status: string; timeMs: number; mistakes: number }[] }>('/daily');
       const [, m, d] = r.date.split('-');
-      sub = `Meilleurs temps · grille du ${d}/${m} (${LEVEL_NAMES[r.level]})`;
+      const won = r.entries.filter(e => e.status === 'won');
+      set({ dailyInfo: { date: r.date, level: r.level, finished: won.length, bestMs: won.length ? won[0].timeMs : null } });
+      sub = `${LEVEL_NAMES[r.level]} · ${+d} ${MONTHS[+m - 1]} · ${won.length} joueur${won.length > 1 ? 's' : ''}`;
       let k = 0;
       rows = r.entries.map(e => e.status === 'won'
         ? { cls: (top(++k) + mine(e.name)).trim(), rk: k, name: e.name, time: fmtMs(e.timeMs), extra: e.mistakes ? e.mistakes + ' err.' : '' }
         : { cls: 'lost' + mine(e.name), rk: '—', name: e.name, time: 'perdue' });
     } else {
       const r = await api<{ entries: { name: string; timeMs: number; games: number }[] }>('/leaderboard?level=' + want);
-      sub = 'Meilleur temps par joueur, sans indice';
+      sub = 'Meilleurs temps · ' + LEVEL_NAMES[want];
       rows = r.entries.map((e, i) => ({ cls: (top(i + 1) + mine(e.name)).trim(), rk: i + 1, name: e.name, time: fmtMs(e.timeMs), extra: e.games > 1 ? e.games + ' parties' : '1 partie' }));
     }
     if (want !== get().board.tab || seq !== boardSeq) return;   // onglet changé ou chargement plus récent entre-temps
@@ -696,27 +733,22 @@ export async function loadBoard(tab: BoardTab | null, silent?: boolean) {
   }
 }
 
-/** Texte du bouton de la grille du jour. Mis en avant (cta) tant que le joueur peut jouer ou reprendre la grille. */
-export function dailyButton(s: Pick<State, 'player' | 'me' | 'meErr' | 'G'>) {
+/** Où en est le joueur avec la grille du jour : join (pas de pseudo), loading, todo, playing (en cours ici),
+ *  started (commencée, à reprendre), won ou lost. msg : message d'attente ou d'erreur. */
+export function dailyState(s: Pick<State, 'player' | 'me' | 'meErr' | 'G'>) {
   const d = s.player && s.me && s.me.daily;
-  let kick = 'Grille du jour', title = 'Grille du jour', txt = s.meErr || 'Chargement…', cta = false, can = false;
-  if (!s.player) {
-    title = 'Jouer la grille du jour'; txt = 'Choisis d\'abord un pseudo pour participer'; cta = can = true;
-  } else if (d) {
-    kick = 'Grille du jour · ' + LEVEL_NAMES[d.level];
-    if (s.G && s.G.daily && s.G.daily.date === s.me!.date && !s.G.finished) { title = 'En cours sur la grille'; txt = 'Bonne chance, le chrono tourne !'; }
-    else if (d.status === 'none') { title = 'Jouer la grille du jour'; txt = 'Un seul essai · le chrono démarre au clic'; cta = can = true; }
-    else if (d.status === 'started') { title = 'Reprendre la grille du jour'; txt = 'Le chrono tourne toujours !'; cta = can = true; }
-    else if (d.status === 'won') { title = '✓ Réussie en ' + fmtMs(d.timeMs || 0); txt = 'Nouvelle grille demain'; }
-    else { title = 'Perdue (3 erreurs)'; txt = 'Nouvelle grille demain'; }
-  }
-  return { kick, title, txt, cta, can };
+  const out = (state: 'join' | 'loading' | 'todo' | 'playing' | 'started' | 'won' | 'lost') =>
+    ({ state, level: d ? d.level : null, timeMs: (d && d.timeMs) || 0, msg: s.meErr || 'Chargement…' });
+  if (!s.player) return out('join');
+  if (!d) return out('loading');
+  if (s.G && s.G.daily && s.G.daily.date === s.me!.date && !s.G.finished) return out('playing');
+  return out(d.status === 'none' ? 'todo' : d.status);
 }
 
 /* ---------- clavier (web) ---------- */
 export function moveSel(dir: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight') {
-  const { sel, paused, generating } = get();
-  if (paused || generating) return;
+  const { sel, generating } = get();
+  if (generating) return;
   if (sel < 0) { select(40); return; }
   let r = ROWOF(sel), c = COLOF(sel);
   if (dir === 'ArrowUp') r = (r + 8) % 9;

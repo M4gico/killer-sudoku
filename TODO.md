@@ -3,12 +3,15 @@
 - [x] Créer une section compte et pouvoir supprimer son compte
 
 # Order 
-- [ ] Reduire le rebond d'appartion au début 
-- [ ] Changer le nom de l'app par sudok
+- [x] Reduire le rebond d'appartion au début 
+- [x] Changer le nom de l'app par sudok
 - [ ] Compte a rebours jusqu'à la prochaine grille du jour
 - [ ] Affichage série du nombre de jours de la grille
 - [ ] Obtention joker 2 semaines
 - [ ] Système de connexion avec mdp
+- [ ] Refaire tutoriel
+- [ ] Refaire design pop up
+- [ ] Pour changer de tab, pouvoir slide vers les cotés
 - [ ] Comparer le joueur a lui-même a la fin d'une partie 
 - [ ] Animation de complétion et de fin de partie
 - [ ] Rergarder pour le consentement au cookies
@@ -33,7 +36,7 @@
 
 # Design
 - [ ] Créer theme + moodboard
-- [ ] Nom de l'application
+- [ ] Nom de l'application + son design
 - [ ] Sons
 
 # Nom 
