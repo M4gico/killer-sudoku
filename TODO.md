@@ -31,6 +31,7 @@
 - [ ] Pouvoir acheter theme et cosmétique (peut aussi les gagner en tryhardant le jeu)
 - [ ] Consentement aux cookies
 - [ ] Mettre la page de jeu statique et non scrollable
+- [ ] SFX
 
 # Design
 - [ ] Créer theme + moodboard
