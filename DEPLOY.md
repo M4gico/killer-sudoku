@@ -30,8 +30,26 @@ Chaque fichier enregistré se met à jour aussitôt (Fast Refresh).
 
 Si le téléphone ne se connecte pas (pare-feu, Wi-Fi d'entreprise) : `npx expo start --tunnel`.
 
-En local, la version web n'accède à l'API que si `http://localhost:8081` est ajouté à `ALLOWED_ORIGIN`
-dans Cloudflare. Les apps Android et iOS passent sans ce réglage.
+En développement, la version web utilise une API locale avec sa propre base de test. À lancer dans un second terminal :
+
+```powershell
+npm run api         # crée la base de test si besoin et lance l'API locale sur http://localhost:8787
+npm run api:seed    # remplit la base : 24 faux joueurs, leurs temps et le compte de test LE_GOATT
+```
+
+`npm run api` reste ouvert pendant les essais ; `npm run api:seed` se lance une fois, dans un autre terminal, après le premier
+`npm run api`. Le relancer remet les faux comptes à leur état de départ, sans toucher aux autres. Ensuite, dans le jeu :
+**Réglages** → « Compte de test » pour jouer en LE_GOATT, et « Grille du jour » pour choisir son résultat du jour.
+
+Repartir d'une base vide (arrêter d'abord l'API avec **Ctrl+C**, puis relancer les deux commandes ci-dessus) :
+
+```powershell
+Remove-Item -Recurse -Force server/.wrangler
+```
+
+Détails : [server/README.md](server/README.md), « Tester en local ».
+
+Les apps Android et iOS utilisent toujours l'API en ligne, même en développement.
 
 Avant de publier :
 

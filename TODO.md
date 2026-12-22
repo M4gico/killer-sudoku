@@ -1,19 +1,25 @@
 # Order 
 - [x] Reduire le rebond d'appartion au début 
 - [x] Changer le nom de l'app par sudok
-- [ ] Compte a rebours jusqu'à la prochaine grille du jour
+- [x] Compte a rebours jusqu'à la prochaine grille du jour
 - [x] Affichage série du nombre de jours de la grille
 - [ ] Obtention joker 2 semaines
 - [ ] Système de connexion avec mdp
 - [ ] Refaire tutoriel
-- [ ] Refaire design pop up
+- [x] Refaire design pop up
 - [x] Pour changer de tab, pouvoir slide vers les cotés
   - [ ] Revoir curve et vitesse de déplacement
 - [ ] Comparer le joueur a lui-même a la fin d'une partie 
 - [ ] Animation de complétion et de fin de partie
-- [ ] Rergarder pour le consentement au cookies
-- [ ] Faire la structure de page fixe pour le mobile
+- [ ] Regarder pour le consentement au cookies
+- [x] Faire la structure de page fixe pour le mobile
 - [ ] Ajouter style de jeu sudoku
+- [ ] Pouvoir jouer sans chrono et classement 
+- [ ] Réfléchir où mettre le tutoriel
+- [ ] Gérer le fond uni 
+- [x] Renvoyer sur la grille en question quand appuie sur "voir classement" a la fin d'une game 
+- [ ] Mieux montrer le même numéro dans la grille
+- [ ] Faire SFX
 
 # General
 - [ ] Créer des graphiques qui permettent de track la rétention des joueurs et de récupérer des stats

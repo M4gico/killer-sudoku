@@ -25,6 +25,9 @@ export function nextDailyAt(now: number) {
   return parisOffset(summer) === 2 * H ? summer : midnightLocal - H;
 }
 
+/** Instant (ms UTC) où la grille du jour `date` (AAAA-MM-JJ) laisse la place à la suivante : minuit à Paris. */
+export const dailyEndsAt = (date: string) => nextDailyAt(Date.parse(date + 'T12:00:00Z'));   // midi UTC : même jour à Paris
+
 /** Durée en « HH:MM:SS ». */
 export function fmtCountdown(ms: number) {
   const s = Math.max(0, Math.ceil(ms / 1000));

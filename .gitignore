@@ -10,6 +10,9 @@ dist/
 web-build/
 expo-env.d.ts
 
+# API locale (npm run api) : base de test
+.wrangler/
+
 # Native (générés par Expo : ne pas éditer à la main)
 .kotlin/
 *.orig.*

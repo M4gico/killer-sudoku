@@ -8,12 +8,12 @@
 //                   (plusieurs séparés par des virgules ; absent = tous les sites)
 //
 // Routes (toutes en JSON, préfixe /api) :
-//   GET  /                                         -> { ok, date, invite }
-//   POST /register        { name, invite }         -> { name, token }
+//   GET  /                                         -> { ok, date, invite, token }   (token : proposé pour /register)
+//   POST /register        { name, invite, token }  -> { name, token }
 //   GET  /me              (jeton)                  -> { name, date, daily }
 //   GET  /daily[?date=]                            -> { date, level, entries }
 //   POST /daily/start     (jeton)                  -> { date, level, seed, startedAt, now }
-//   POST /daily/finish    (jeton) { date, won, grid, genMs, mistakes } -> { timeMs, rank, total }
+//   POST /daily/finish    (jeton) { date, won, grid, genMs, mistakes, timeMs } -> { timeMs, rank, total }
 //   POST /game/start      (jeton) { level }        -> { id }
 //   POST /game/finish     (jeton) { id, timeMs, grid } -> { best, rank }
 //   GET  /leaderboard?level=easy|medium|hard|expert       -> { level, entries }
@@ -23,7 +23,7 @@
 // Sécurité (détail dans server/README.md, « Protections ») :
 //   - jeton aléatoire de 256 bits, seul son SHA-256 est stocké ;
 //   - toutes les requêtes SQL sont préparées (bind), jamais de texte concaténé ;
-//   - temps mesurés par le serveur, temps planchers par niveau, une seule fin par partie ;
+//   - temps mesurés ou bornés par le serveur, temps planchers par niveau, une seule fin par partie ;
 //   - quotas en base (inscriptions, parties) + limiteur en mémoire (rafales) ;
 //   - corps limité à 4 Ko, JSON obligatoire, origine contrôlée, en-têtes de sécurité.
 
@@ -31,6 +31,7 @@ const LEVELS = ['easy', 'medium', 'hard', 'expert'];
 const TZ = 'Europe/Paris';
 const MAX_GEN_MS = 15000;          // part maximale du chrono attribuée à la génération de la grille
 const MAX_TIME_MS = 24 * 3600 * 1000;
+const LATE_MS = 10000;             // écart à partir duquel un résultat du jour est « envoyé en retard »
 const CLOCK_SLACK_MS = 5000;       // marge entre le chrono du navigateur et l'horloge du serveur
 // Temps en dessous desquels une grille ne peut pas avoir été résolue à la main.
 export const MIN_TIME_MS = { easy: 60000, medium: 120000, hard: 180000, expert: 240000 };
@@ -116,11 +117,13 @@ async function route(request, env) {
   if (m === 'POST' && path === '/api/game/finish') return gameFinish(request, env);
   if (m === 'GET' && path === '/api/leaderboard') return cached(url, () => leaderboard(url, env));
   if (m === 'POST' && path === '/api/account/delete') return deleteAccount(request, env);
-  if (m === 'GET' && (path === '' || path === '/api')) return json({ ok: true, date: today(), invite: !!env.INVITE_CODE });
+  if (m === 'GET' && (path === '' || path === '/api')) return json({ ok: true, date: today(), invite: !!env.INVITE_CODE, token: randomHex(32) });
   throw new HttpError(404, 'Route inconnue');
 }
 
 /* ---------- joueurs ---------- */
+
+const TOKEN_RE = /^[0-9a-f]{64}$/;
 
 // Pseudo affiché : lettres latines (accents français compris), chiffres, espace, _ . -
 // Les alphabets non latins sont refusés : ils permettraient d'imiter un pseudo (« а » cyrillique = « a »).
@@ -151,13 +154,20 @@ async function register(request, env) {
   }
   const name = cleanName(body.name);
   const key = nameKey(name);
+  // L'app renvoie le jeton proposé par « GET / » à chaque essai du même pseudo. Si la première réponse s'est perdue,
+  // le compte existe déjà avec ce jeton : on le rend au lieu de dire que le pseudo est pris.
+  const proposed = typeof body.token === 'string' && TOKEN_RE.test(body.token) ? body.token : null;
+  if (proposed) {
+    const mine = await env.DB.prepare(Q.playerByToken).bind(await sha256(proposed)).first();
+    if (mine && nameKey(mine.name) === key) return json({ name: mine.name, token: proposed });
+  }
   if (await env.DB.prepare(Q.playerByKey).bind(key).first()) throw new HttpError(409, 'Ce pseudo (ou un pseudo trop ressemblant) est déjà pris.');
   const now = Date.now();
   if ((await env.DB.prepare(Q.playersTotal).first()).n >= MAX_PLAYERS) throw new HttpError(403, 'Nombre maximal de joueurs atteint.');
   if ((await env.DB.prepare(Q.playersSince).bind(now - 3600000).first()).n >= REG_PER_HOUR) {
     throw new HttpError(429, 'Trop d\'inscriptions en ce moment, réessaie dans une heure.', { 'Retry-After': '3600' });
   }
-  const token = randomHex(32);
+  const token = proposed || randomHex(32);
   try {
     await env.DB.prepare(Q.insertPlayer).bind(name, key, await sha256(token), now).run();
   } catch (e) {
@@ -169,7 +179,7 @@ async function register(request, env) {
 async function auth(request, env) {
   const h = request.headers.get('Authorization') || '';
   const token = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
-  if (!/^[0-9a-f]{64}$/.test(token)) throw new HttpError(401, 'Joueur inconnu : choisis un pseudo.');
+  if (!TOKEN_RE.test(token)) throw new HttpError(401, 'Joueur inconnu : choisis un pseudo.');
   const hash = await sha256(token);
   limit('token', hash);
   const p = await env.DB.prepare(Q.playerByToken).bind(hash).first();
@@ -254,8 +264,12 @@ async function dailyFinish(request, env) {
   // Le temps vient de l'horloge du serveur ; le navigateur ne peut que déclarer
   // la durée de génération, plafonnée à 15 s.
   const genMs = Math.min(MAX_GEN_MS, Math.max(0, Number(body.genMs) || 0));
-  const timeMs = Math.max(0, now - row.started_at - genMs);
-  if (won && timeMs < (MIN_TIME_MS[row.level] || MIN_TIME_MS.hard)) throw new HttpError(400, 'Temps invalide.');
+  let timeMs = Math.max(0, now - row.started_at - genMs);
+  // Résultat envoyé en retard (réseau coupé à la fin) : on prend le temps affiché par l'app, jamais sous le plancher
+  // du niveau ni au-dessus du temps écoulé. Même règle que pour les parties classiques.
+  const floor = MIN_TIME_MS[row.level] || MIN_TIME_MS.hard, shown = Math.round(Number(body.timeMs));
+  if (shown >= floor && timeMs - shown > LATE_MS) timeMs = shown;
+  if (won && timeMs < floor) throw new HttpError(400, 'Temps invalide.');
   const mistakes = Math.max(0, Math.min(3, Number(body.mistakes) | 0));
   const status = won ? 'won' : 'lost';
   const r = await env.DB.prepare(Q.dailyFinish).bind(status, now, timeMs, mistakes, p.id, date).run();

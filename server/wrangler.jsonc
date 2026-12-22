@@ -1,0 +1,14 @@
+// API locale pour le développement : « npm run api » (voir README.md, « Tester en local »).
+// Ne sert PAS à publier : la production se met à jour dans le tableau de bord Cloudflare. Le nom et
+// l'identifiant de base sont volontairement faux, pour ne jamais toucher au vrai Worker ni à la vraie base.
+{
+  "name": "killer-sudoku-local",
+  "main": "dev.js",
+  "compatibility_date": "2026-12-01",
+  "dev": { "port": 8787 },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "killer-sudoku-local", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ],
+  // Valeurs de test. Pas d'ALLOWED_ORIGIN (toutes les origines passent) ni d'INVITE_CODE (inscription libre).
+  "vars": { "DAILY_SECRET": "developpement-local" }
+}

@@ -23,6 +23,7 @@ export interface Game {
   cageNotes: Record<number, string>;
   daily: DailyInfo | null;
   ranked?: number;       // numéro de partie classée donné par le serveur
+  replayed?: boolean;    // grille recommencée : ni record ni classement
 }
 
 export function createGame(p: KillerPuzzle, daily?: DailyInfo | null): Game {

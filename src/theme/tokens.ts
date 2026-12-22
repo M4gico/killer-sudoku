@@ -14,6 +14,8 @@ export interface Palette {
   muted2: string; tool: string; off: string;
   /** carte inversée (grille du jour) : fond, texte, texte secondaire */
   inv: string; invInk: string; invMuted: string;
+  /** niveaux des fenêtres (couture et bouton principal) ; le niveau danger prend `accent` */
+  info: string; infoInk: string; warn: string; warnInk: string;
   /** bouton principal : encre pleine */
   primary: string; primaryInk: string;
   cageColors: [string, string, string, string, string];
@@ -28,6 +30,7 @@ const netroLight: Palette = {
   cellbg: '#ffffff', sel: '#121212', peer: '#f3f3f0', cage: '#ededea', same: '#dadad5', err: '#d71921', errBg: '#fbdad8',
   line: '#121212', thin: '#dcdcd7', cagec: '#121212', given: '#121212', user: '#55554f', btn: '#efefec', btnH: '#e4e4e0',
   hint: '#fbe4e4', hintStrong: '#f4b4b6', muted2: '#6b6b64', tool: '#e2e2dd', off: '#c4c4bf',
+  info: '#1f55e0', infoInk: '#ffffff', warn: '#f5b700', warnInk: '#121212',
   inv: '#121212', invInk: '#fafaf8', invMuted: '#b9b9b4', primary: '#121212', primaryInk: '#fafaf8', tex: 'rgba(0,0,0,0.12)'
 };
 const netroDark: Palette = {
@@ -37,6 +40,7 @@ const netroDark: Palette = {
   cellbg: '#131314', sel: '#f1f1f1', peer: '#1b1b1c', cage: '#1a1a1b', same: '#333336', err: '#ff4a4a', errBg: '#3d1614',
   line: '#ececec', thin: '#2d2d2e', cagec: '#ececec', given: '#ffffff', user: '#b9b9b4', btn: '#1e1e1f', btnH: '#28282a',
   hint: '#361b1d', hintStrong: '#6a2428', muted2: '#a3a39d', tool: '#28282a', off: '#48484a',
+  info: '#3568f5', infoInk: '#ffffff', warn: '#ffc61a', warnInk: '#121212',
   inv: '#f1f1f1', invInk: '#161617', invMuted: '#55554f', primary: '#f1f1f1', primaryInk: '#161617', tex: 'rgba(255,255,255,0.10)'
 };
 

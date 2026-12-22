@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudok · Animations de complétion</title>
+<style>
+  body { margin:0; color-scheme:light dark; background:light-dark(#eeeeeb,#0c0c0d); display:grid; place-items:center; min-height:100svh }
+  main { width:min(820px,100%); box-sizing:border-box; padding:24px 12px; display:grid; grid-template-columns: minmax(0,440px) 1fr; gap:36px; align-items:center }
+  aside { font:15px SudokUI,system-ui,sans-serif; color:light-dark(#121212,#f1f1f1) }
+  aside h1 { font:700 24px SudokType,monospace; letter-spacing:-1px; margin:0 0 24px }
+  aside h2 { font:600 11px SudokType,monospace; letter-spacing:.1em; text-transform:uppercase; opacity:.72; margin:22px 0 6px }
+  aside button { display:flex; text-align:left; gap:15px; color:inherit; border:0; width:100%; align-items:center; padding:12px; background:none; border-radius:16px; font:inherit; cursor:pointer }
+  aside button[aria-pressed=true] { background:light-dark(#121212,#f1f1f1); color:light-dark(#fafaf8,#161617) }
+  aside button:hover { box-shadow:inset 0 0 0 1px currentColor }
+  aside svg { width:44px; flex:none }
+  aside b { font:700 17px SudokType,monospace }
+  aside small { display:block; font-size:13px; line-height:1.45; opacity:.8; margin-top:3px }
+  aside p { font-size:13px; line-height:1.5; margin:22px 12px 0 }
+  @media(max-width:725px){
+    main { grid-template-columns:100%; width:min(460px,100%); gap:12px; padding:10px 6px }
+    aside { order:-1; display:flex; gap:2px }
+    aside :is(h1,h2,small,p) {display:none}
+    aside button { flex:1; padding:6px 0; gap:2px; flex-direction:column; border-radius:12px }
+    aside svg { width:32px }
+    aside b { font:600 clamp(10px,2.7vw,12px) SudokUI,system-ui }
+  }
+</style>
+<main>
+<!-- Previews -->
+<div id="netro-motion" class="viz-carousel viz-dotted-background" aria-label="Animations de complétion" data-previous-label="Précédente" data-next-label="Suivante">
+  <section data-variant="Onde"></section>
+  <section data-variant="Afficheur" hidden></section>
+  <section data-variant="Fil rouge" hidden></section>
+  <section data-variant="Dominos" hidden></section>
+  <section data-variant="Supernova" hidden></section>
+</div>
+<style>
+  @font-face { font-family:SudokType; src:url('../assets/fonts/SudokMono-Bold.ttf') }
+  @font-face { font-family:SudokUI; src:url('../assets/fonts/SudokSans-Medium.ttf') }
+  @font-face { font-family:SudokDigits; src:url('../assets/fonts/SudokChiffres-500.ttf') }
+  #netro-motion { width:100%; min-width:0 }
+  #netro-motion .studio {
+    --paper:light-dark(#fafaf8,#161617); --ink:light-dark(#121212,#f1f1f1);
+    --soft:light-dark(#ededea,#28282a); --red:light-dark(#d71921,#ee2a2f);
+    --quiet:light-dark(#62625c,#b9b9b4);
+    width:min(100%,434px); box-sizing:border-box; margin:0 auto; padding:14px clamp(10px,3%,18px) 15px;
+    background:var(--paper); color:var(--ink); font:14px SudokUI,system-ui,sans-serif;
+    border-radius:24px; box-shadow:0 0 0 1px light-dark(#0001,#fff2),0 6px 18px #0000000a;
+    container-type:inline-size;
+  }
+  #netro-motion .studio * { box-sizing:border-box }
+  #netro-motion .bar { display:flex; align-items:center; gap:6px }
+  #netro-motion .logo { font:24px SudokType,monospace; letter-spacing:-1.6px; margin-right:auto }
+  #netro-motion .logo::after { content:''; display:inline-block; width:7px; height:7px; margin-left:3px; border-radius:100%; background:var(--red) }
+  #netro-motion .studio button {
+    appearance:none; padding:0; background:var(--soft); border:0; color:var(--ink); font:inherit;
+    border-radius:50px; display:flex; justify-content:center; align-items:center; min-height:40px;
+    gap:6px; touch-action:manipulation; transition:background-color .15s,color .15s;
+  }
+  #netro-motion .studio button:active { transform:scale(.97) }
+  #netro-motion .studio button[aria-pressed=true], #netro-motion .studio .play { color:var(--paper); background:var(--ink) }
+  #netro-motion .studio .round { width:40px; flex:none }
+  #netro-motion .studio .cages { padding:0 13px; font-size:13px }
+  #netro-motion .zones { margin:12px 0 14px; display:flex; padding:3px; border-radius:15px; background:var(--soft) }
+  #netro-motion .studio .zones button { flex:1; border-radius:12px; font-size:13px; gap:5px }
+  #netro-motion .studio .board { width:100%; aspect-ratio:1; position:relative; isolation:isolate }
+  #netro-motion .studio canvas { width:108%; height:108%; position:absolute; inset:-4%; pointer-events:none; z-index:-1 }
+  #netro-motion .studio .touch { width:100%; height:100%; background:transparent; border-radius:0 }
+  #netro-motion .studio .touch:active { transform:none }
+  #netro-motion .studio .timeline { margin:12px 0 5px; gap:12px }
+  #netro-motion .timeline input { flex:1; min-width:0; height:26px; appearance:none; background:none; margin:0; accent-color:var(--red) }
+  #netro-motion .timeline input::-webkit-slider-runnable-track { height:4px; background:linear-gradient(to right,var(--red) var(--progress),var(--soft) var(--progress)); border-radius:5px }
+  #netro-motion .timeline input::-webkit-slider-thumb { appearance:none; width:13px; height:13px; background:var(--red); border-radius:50%; margin-top:-4.5px }
+  #netro-motion .timeline input::-moz-range-track { background:var(--soft); height:4px }
+  #netro-motion .timeline input::-moz-range-progress { background:var(--red); height:4px }
+  #netro-motion .timeline input::-moz-range-thumb { background:var(--red); border:0 }
+  #netro-motion .timeline span { font:12px SudokType,monospace; color:var(--quiet); width:14ch; text-align:right; white-space:nowrap }
+  #netro-motion .studio .play { flex:1; min-height:44px }
+  #netro-motion .studio .speed { font:14px SudokType,monospace; width:72px }
+  #netro-motion .density { display:block; margin-top:14px; padding-top:12px; border-top:1px solid var(--soft); font-size:13px }
+  #netro-motion .density .count { margin-left:auto; color:var(--quiet); font:12px SudokType,monospace }
+  #netro-motion .density input { display:block; width:100%; margin:0; height:36px; accent-color:var(--red) }
+  @media(pointer:coarse) { #netro-motion .density input { height:44px } }
+  #netro-motion .studio svg { display:block; flex:none }
+  @container(max-width:355px) {
+    #netro-motion .zones svg { display:none }
+    #netro-motion .studio .zones button { font-size:12px }
+  }
+  @media(pointer:coarse) {
+    #netro-motion .studio button { min-height:44px }
+    #netro-motion .studio .round { width:44px }
+  }
+</style>
+<template id="netro-player">
+  <div class="studio" lang="fr">
+    <div class="bar">
+      <div class="logo">Sudok</div>
+      <button class="cages cursor-interaction" aria-pressed="false">Cages</button>
+      <button class="round theme cursor-interaction" aria-label="Changer de thème"></button>
+    </div>
+    <div class="zones" role="group" aria-label="Zone complétée"></div>
+    <div class="board">
+      <canvas aria-hidden="true"></canvas>
+      <button class="touch cursor-interaction"></button>
+    </div>
+    <div class="bar timeline">
+      <input type="range" min="0" step="1" aria-label="Position dans l’animation" class="cursor-interaction">
+      <span></span>
+    </div>
+    <div class="bar">
+      <button class="play cursor-interaction"></button>
+      <button class="round loop cursor-interaction" aria-label="Lecture en boucle"></button>
+      <button class="speed cursor-interaction"></button>
+    </div>
+    <label class="density">
+      <span class="bar">Densité des points <span class="count"></span></span>
+      <input type="range" min="3" max="15" step="1" value="7" aria-label="Densité des points" class="cursor-interaction">
+    </label>
+  </div>
+</template>
+<script>
+(() => {
+  const root = document.getElementById('netro-motion');
+  const template = document.getElementById('netro-player');
+  const solution = '876951324325684791491237586534712869217869453689345172953428617142576938768193245';
+  const givens = new Set([0,3,13,14,15,16,17,21,25,29,30,33,34,37,39,41,43,46,47,50,51,55,59,63,64,65,66,67,77,80]);
+  const cages = [[7,8],[79,80],[16,17],[25,26,35],[0,9],[18,19,20],[10,11],[1,2],[76,77,78],[3,4,12],[33,34],[72,73],[5,6],[54,63,64],[36,45,46],[27,28],[55,56,57],[37,38,47],[21,29,30],[74,75],[65,66,67],[68,69],[61,70,71],[44,53,62],[31,39,40],[23,32],[14,15,24],[13,22],[42,43,52],[41,50],[51,60],[58,59],[48,49]];
+  const cells = Array.from(solution, (v,i) => ({
+    i, v, x:i%9+.5, y:Math.floor(i/9)+.5, cage:cages.findIndex(c=>c.includes(i)),
+    visible:givens.has(i) || [1,6,9,11,19,23,26,28,32,36,38,42,45,49,53,56,58,61,70,72,76,78].includes(i)
+  }));
+  const zones = ['Ligne','Colonne','Bloc','Grille'];
+  const themes = [
+    {ink:'#121212', paper:'#ffffff', line:'#dcdcd7', user:'#55554f', peer:'#f3f3f0', red:'#d71921'},
+    {ink:'#f1f1f1', paper:'#131314', line:'#2d2d2e', user:'#b9b9b4', peer:'#1b1b1c', red:'#ee2a2f'}
+  ];
+  const clamp = t=>Math.max(0,Math.min(1,t));
+  const smooth = t=>clamp(t)**2*(3-2*clamp(t));
+  const noise = n=>{ const x = Math.sin(n*17.59+25)*43758.54; return x-Math.floor(x) };
+  const pi = Math.PI;
+  const glyphs = [null,[4,12,4,4,4,4,14],[14,17,1,2,4,8,31],[30,1,1,14,1,1,30],
+    [2,6,10,18,31,2,2],[31,16,16,30,1,1,30],[14,16,16,30,17,17,14],
+    [31,1,2,4,8,8,8],[14,17,17,14,17,17,14],[14,17,17,15,1,1,14]]
+    .map(g=>g && g.flatMap((bits,y)=>[0,1,2,3,4].filter(x=>bits & (16>>x)).map(x=>[x-2,y-3])));
+  const icons = {
+    play:'<path fill="currentColor" stroke="none" d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/>',
+    pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+    replay:'<path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/>',
+    loop:'<path d="m16 2 4 4-4 4M20 6H7a4 4 0 0 0-4 4v2m5 10-4-4 4-4m-4 4h13a4 4 0 0 0 4-4v-2"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
+    moon:'<path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>',
+    cages:'<rect x="3" y="3" width="18" height="18" rx="3" stroke-dasharray=".1 4.2" stroke-width="2.8"/>'
+  };
+  function svg(content,w=18) {
+    return '<svg aria-hidden="true" width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+content+'</svg>';
+  }
+  function zoneIcon(k) {
+    return svg(Array.from({length:9},(_,j)=>{
+      const x=j%3,y=Math.floor(j/3), on=[y===1,x===1,x<2&&y<2,true][k];
+      return '<rect x="'+(2+7*x)+'" y="'+(2+7*y)+'" width="5.3" height="5.3" rx=".7" fill="currentColor" stroke="none" opacity="'+(on?1:.22)+'"/>';
+    }).join(''),16);
+  }
+
+  // Toutes les distances sont exprimées en cases. L'origine peut se trouver sur un bord.
+  function geometry(index,zone,density) {
+    const origin=cells[index], {x,y}=origin;
+    const [left,top,w,h]=[[0,y-.5,9,1],[x-.5,0,1,9],[3*Math.floor(x/3),3*Math.floor(y/3),3,3],[0,0,9,9]][zone];
+    const group=cells.filter(c=>c.x>left && c.x<left+w && c.y>top && c.y<top+h);
+    const farX=Math.max(x-left,left+w-x), farY=Math.max(y-top,top+h-y);
+    const far=Math.hypot(farX,farY), last=Math.hypot(farX-.5,farY-.5);
+    const members=new Map();
+    const matrix=[], fragments=[];
+    for(const c of group) {
+      const d=Math.hypot(c.x-x,c.y-y)/last;
+      members.set(c.i,d);
+      for(let j=0;j<density*density;j++) {
+        const u=(j%density+.5)/density-.5, v=(Math.floor(j/density)+.5)/density-.5;
+        matrix.push([c.x+u,c.y+v,Math.hypot(c.x+u-x,c.y+v-y)/far, Math.hypot(u,v)]);
+      }
+      const pattern=glyphs[+c.v], target=glyphs[+origin.v];
+      const count=group.length===9?pattern.length*3:pattern.length;
+      for(let j=0;j<count;j++) {
+        const n=fragments.length, [a,b]=pattern[j%pattern.length], [tx,ty]=target[n%target.length];
+        const angle=noise(n)*pi*2, r=Math.sqrt(noise(n+600))*.235;
+        fragments.push({x:c.x+a*.094,y:c.y+b*.094,d, tx:4.5+tx*.76+Math.cos(angle)*r,
+          ty:4.5+ty*.76+Math.sin(angle)*r, angle, reach:2+noise(n+28)*4.5, delay:noise(n+20)*.048});
+      }
+    }
+    return {origin,left,top,w,h,group,members,matrix,fragments,density};
+  }
+
+  function paint(ctx,geo,kind,t,p,showCages,settings) {
+    const {origin:o,left,top,w,h,group,members,matrix,fragments}=geo;
+    const {ink,paper,line,red,peer,user}=p;
+    const power=settings.intensity/100;
+    function rect(x,y,width,height,color,alpha=1) {
+      if(alpha<=0) return;
+      ctx.globalAlpha=clamp(alpha); ctx.fillStyle=color; ctx.fillRect(x,y,width,height);
+    }
+    function dot(x,y,r,color=red,alpha=1) {
+      if(r<=.002 || alpha<=0) return;
+      ctx.globalAlpha=clamp(alpha); ctx.fillStyle=color;
+      ctx.beginPath(); ctx.arc(x,y,r,0,pi*2); ctx.fill();
+    }
+    function type(str,x,y,size,color,alpha,bold=false) {
+      if(alpha<=0) return;
+      ctx.globalAlpha=clamp(alpha); ctx.fillStyle=color;
+      ctx.font=(size*100)+'px '+(bold?'SudokType':'SudokDigits')+',monospace';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.save(); ctx.translate(x,y); ctx.scale(.01,.01); ctx.fillText(str,0,0); ctx.restore();
+    }
+    function stroke(x,y,X,Y,color,width,alpha=1) {
+      ctx.strokeStyle=color; ctx.lineWidth=width; ctx.globalAlpha=clamp(alpha);
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(X,Y); ctx.stroke();
+    }
+    function cage(c,bg,fg) {
+      const {x,y,i}=c, box=cages[c.cage];
+      const a=x-.5,b=y-.5,L=x>1&&box.includes(i-1),R=x<8&&box.includes(i+1);
+      const T=box.includes(i-9), B=box.includes(i+9);
+      const x0=a+(L?0:.085), x1=a+(R?1:.915), y0=b+(T?0:.085), y1=b+(B?1:.915);
+      ctx.save(); ctx.lineCap='round'; ctx.setLineDash([.001,.083]);
+      if(!T) stroke(x0,y0,x1,y0,fg,.033,.78);
+      if(!B) stroke(x0,y1,x1,y1,fg,.033,.78);
+      if(!L) stroke(x0,y0,x0,y1,fg,.033,.78);
+      if(!R) stroke(x1,y0,x1,y1,fg,.033,.78);
+      ctx.restore();
+      if(box[0]===i) {
+        const sum=box.reduce((acc,k)=>acc+Number(solution[k]),0), dx=sum>9?.36:.22;
+        rect(a+.035,b+.025,dx,.237,bg);
+        type(sum,a+.035+dx/2,b+.163,.242,fg,1,true);
+      }
+    }
+    ctx.clearRect(-.4,-.4,9.8,9.8);
+    rect(0,0,9,9,paper);
+    for(const c of group) rect(c.x-.5,c.y-.5,1,1,c===o?ink:peer);
+
+    // Une crête dense et une traîne légère se déplacent à l'échelle des points.
+    if(kind===0) {
+      // Garder les points séparés lorsque la trame se resserre.
+      const radiusScale=Math.min(power,9/geo.density);
+      for(const [x,y,d,r] of matrix) {
+        const age=t-.045-d*.53;
+        const pulse=smooth(age/.082)*(1-smooth((age-.12)/.295));
+        const trail=smooth(age/.12)*(1-smooth((t-.68)/.31));
+        const mask=smooth((r-.17)/.17);
+        dot(x,y,(.034*pulse+.018*trail)*radiusScale,red,(.32*trail+.94*pulse)*(.16+.84*mask));
+      }
+    }
+
+    // Le fil part de la case, rejoint le bord puis se sépare en deux aiguilles.
+    function thread() {
+      const pad=.069, W=w-pad*2, H=h-pad*2, len=2*(W+H);
+      const vertical=h>w, start=vertical?2*W+H+(top+h-pad-o.y):o.x-left-pad;
+      function at(s) {
+        s=(s+len)%len;
+        const u=s<W?s:s<W+H?W:s<2*W+H?2*W+H-s:0;
+        const v=s<W?0:s<W+H?s-W:s<2*W+H?H:len-s;
+        return [left+pad+u,top+pad+v];
+      }
+      const head=smooth((t-.13)/.57), fade=1-smooth((t-.73)/.26);
+      const [x,y]=at(start), a=smooth(t/.14);
+      stroke(o.x,o.y,o.x+(x-o.x)*a,o.y+(y-o.y)*a,red,.058,1-smooth((t-.14)/.14));
+      if(t<.14) dot(o.x+(x-o.x)*a,o.y+(y-o.y)*a,.082);
+      for(const dir of [-1,1]) {
+        const steps=Math.ceil(len/.34);
+        for(let j=0;j<head*steps;j++) {
+          const s=start+dir*j*len/(steps*2);
+          stroke(...at(s),...at(start+dir*Math.min(head,(j+.75)/steps)*len/2),red,.052*power,fade);
+        }
+        if(head>0) dot(...at(start+dir*head*len/2),(.083+.07*Math.sin(pi*smooth((t-.67)/.16)))*power,red,fade);
+      }
+    }
+    for(const c of cells) {
+      const {x,y,v,i}=c, sel=c===o, active=members.has(i), d=members.get(i)??0;
+      const bg=sel?ink:active?peer:paper, fg=sel?paper:ink;
+      if(showCages) cage(c,bg,fg);
+      if(!active && !c.visible) continue;
+      const bold=sel || givens.has(i);
+      const color=bold?fg:user;
+      if(!active) { type(v,x,y+.04,.615,color,1,bold); continue }
+      const entry=sel?smooth(t/.078):1;
+      const pop=sel?.135*Math.sin(pi*clamp(t/.205)):0;
+      let alpha=entry, scale=1+pop, dy=0;
+      if(kind===0) scale+=.088*Math.sin(pi*clamp((t-.05-.515*d)/.33));
+      if(kind===1) {
+        // Les pixels s'allument par case, convergent en chiffre puis redeviennent de l'encre.
+        const age=t-.055-.34*d, mix=smooth(age/.082)*(1-smooth((t-.76-.095*d)/.14));
+        alpha*=1-mix;
+        if(mix>0) {
+          const points=glyphs[+v];
+          for(let n=0;n<63;n++) {
+            const [tx,ty]=points[n%points.length];
+            const sx=(n%7-3)*.116, sy=(Math.floor(n/7)-4)*.1;
+            const q=smooth((age-.076-noise(i*63+n)*.064)/.195);
+            const glow=clamp((age-.065*noise(n+i))/.052);
+            dot(x+sx*(1-q)+tx*q*.113,y+sy*(1-q)+ty*q*.108,
+              (.039+.011*q)*power,red,mix*glow*(n<points.length?1:.84*(1-q)));
+          }
+        }
+      }
+      if(kind===2) {
+        const a=clamp((t-.065-d*.45)/.31);
+        dy=-.105*Math.sin(pi*a);
+        dot(x,y+.315,.052*power,red,Math.sin(pi*a));
+      }
+      if(kind===3) {
+        // Projection d'une tuile sur son axe local, avec un filet rouge sur la tranche.
+        const a=clamp((t-.055-d*.46)/.46);
+        if(a>0 && a<1) {
+          const spin=2*pi*smooth(a), face=Math.cos(spin), edge=Math.abs(Math.sin(spin));
+          const vertical=h>w || (w===h && Math.abs(y-o.y)>Math.abs(x-o.x));
+          const wx=vertical?1:Math.abs(face), hy=vertical?Math.abs(face):1;
+          rect(x-.485,y-.485,.97,.97,bg);
+          rect(x-.47*wx-.044*edge,y-.47*hy-.044*edge,.94*wx+.088*edge,.94*hy+.088*edge,red,power);
+          ctx.save(); ctx.translate(x,y); ctx.scale(wx,hy);
+          const back=face<0;
+          rect(-.47,-.47,.94,.94,back?fg:bg);
+          type(v,0,.04,.62,back?bg:color,entry,true);
+          ctx.restore();
+          continue;
+        }
+      }
+      if(kind===4) alpha*=1-smooth((t-.042-.115*d)/.069)+smooth((t-.83-.096*(1-d))/.07);
+      type(v,x,y+.04+dy,.615*scale,color,alpha,bold);
+    }
+    for(let i=1;i<9;i++) {
+      const major=i%3===0, weight=major?.063:.022;
+      stroke(i,0,i,9,major?ink:line,weight); stroke(0,i,9,i,major?ink:line,weight);
+    }
+    ctx.lineWidth=.066; ctx.strokeStyle=ink; ctx.strokeRect(.033,.033,8.934,8.934);
+    if(kind===2) thread();
+    if(kind===4) {
+      // La trajectoire de chaque point relie un chiffre de la grille à un pixel de la grande forme.
+      const veil=smooth((t-.1)/.265)*(1-smooth((t-.675)/.195));
+      rect(-.01,-.01,9.02,9.02,paper,.92*veil);
+      for(const f of fragments) {
+        const a=clamp((t-.045-.115*f.d-f.delay)/.293);
+        const b=clamp((t-.609-.096*(1-f.d)-f.delay)/.205);
+        if(a===0 || b===1) continue;
+        const u=smooth(a)*(1-smooth(b)), arc=Math.sin(pi*u);
+        const angle=f.angle+(b>0?-1:1)*u*1.95;
+        const x=f.x+(f.tx-f.x)*u+Math.cos(angle)*arc*f.reach;
+        const y=f.y+(f.ty-f.y)*u+Math.sin(angle)*arc*f.reach;
+        const bounds=clamp((Math.min(x,y,9-x,9-y)+.34)*3.1);
+        dot(x,y,(.038+.055*u)*power*(group.length===9?1:.67),red,bounds*clamp(a*6)*clamp((1-b)*5));
+      }
+    }
+    ctx.globalAlpha=1;
+  }
+
+  const media=matchMedia('(prefers-color-scheme: dark)');
+  const state={index:50,zone:2,density:7,dark:media.matches,cages:false,speed:1,loop:false};
+  const players=[];
+  let geo;
+  function refresh() {
+    geo=geometry(state.index,state.zone,state.density);
+    players.forEach(p=>p.refresh());
+  }
+  function save() {
+    window.openai?.setWidgetState?.({
+      modelContent:{zone:zones[state.zone],ligne:Math.floor(state.index/9)+1,colonne:state.index%9+1,chiffre:+solution[state.index],pointsParCase:state.density**2},
+      privateContent:{...state}
+    })?.catch(()=>{});
+  }
+  function restore(saved) {
+    const s=saved?.privateContent;
+    if(!s || !cells[s.index] || !Number.isInteger(s.index) || !Number.isInteger(s.zone) || !zones[s.zone]) return;
+    if(Number.isInteger(s.density) && s.density>=3 && s.density<=15) state.density=s.density;
+    Object.assign(state,{index:s.index,zone:s.zone,dark:!!s.dark,cages:!!s.cages,loop:!!s.loop,speed:[1,.5,.25].includes(s.speed)?s.speed:1});
+  }
+  restore(window.openai?.widgetState);
+  window.addEventListener('openai:set_globals',e=>{
+    if(e.detail?.globals?.widgetState){ restore(e.detail.globals.widgetState); refresh() }
+  });
+
+  function setup(section,kind) {
+    const name=section.dataset.variant;
+    section.append(template.content.cloneNode(true));
+    const find=selector=>section.querySelector(selector);
+    const studio=find('.studio'), canvas=find('canvas'), ctx=canvas.getContext('2d');
+    studio.setAttribute('aria-label',name);
+    const play=find('.play'), loop=find('.loop'), speed=find('.speed'), range=find('.timeline input');
+    const density=find('.density input'), count=find('.density .count');
+    if(kind!==0) find('.density').remove();
+    const theme=find('.theme'), cagesButton=find('.cages'), touch=find('.touch'), readout=find('.timeline span');
+    const settings={duration:[780,940,860,810,1560][kind],intensity:100};
+    const poster=[.55,.63,.495,.48,.56][kind];
+    let time=poster, playing=false, frame, last, timer, progressKey='';
+    const zoneButtons=zones.map((label,k)=>{
+      const b=document.createElement('button');
+      b.className='cursor-interaction'; b.innerHTML=zoneIcon(k)+label;
+      b.onclick=()=>{ state.zone=k; change() };
+      find('.zones').append(b);
+      return b;
+    });
+    function draw() {
+      if(section.hidden || !geo) return;
+      const size=Math.round(canvas.getBoundingClientRect().width*Math.min(devicePixelRatio||1,3));
+      if(!size) return;
+      if(canvas.width!==size) canvas.width=canvas.height=size;
+      const factor=size/9.72;
+      ctx.setTransform(factor,0,0,factor,factor*.36,factor*.36);
+      paint(ctx,geo,kind,time,themes[+state.dark],state.cages,settings);
+      const duration=settings.duration, ms=Math.round(time*duration);
+      range.max=duration; range.value=ms;
+      range.style.setProperty('--progress',time*100+'%');
+      range.setAttribute('aria-valuetext',ms+' millisecondes sur '+duration);
+      readout.textContent=ms+' / '+duration+' ms';
+      const action=playing?'pause':time>=1?'replay':'play';
+      if(progressKey!==action) {
+        play.innerHTML=svg(icons[action])+({pause:'Pause',replay:'Rejouer',play:'Lire'})[action];
+        progressKey=action;
+      }
+    }
+    function stop() {
+      clearTimeout(timer); cancelAnimationFrame(frame); playing=false;
+    }
+    function step(now) {
+      if(section.hidden || document.hidden) {stop(); draw(); return}
+      time=Math.min(1,time+(now-last)*state.speed/settings.duration);
+      last=now;
+      if(time<1) frame=requestAnimationFrame(step);
+      else if(state.loop) timer=setTimeout(()=>start(0),560);
+      else playing=false;
+      draw();
+    }
+    function start(from=0) {
+      stop();
+      if(section.hidden || document.hidden) return;
+      time=from; playing=true; last=performance.now(); draw();
+      frame=requestAnimationFrame(step);
+    }
+    let paused=false;
+    function change() {
+      refresh(); save(); start();
+    }
+    function syncDensity() {
+      const n=state.density;
+      density.value=n;
+      count.textContent=n+' × '+n+' par case';
+      density.setAttribute('aria-valuetext',n*n+' points par case');
+    }
+    if(kind===0) {
+      density.oninput=()=>{
+        state.density=density.valueAsNumber;
+        geo=geometry(state.index,state.zone,state.density);
+        syncDensity();
+        if(!paused || time===0 || time===1) time=poster;
+        stop();
+        draw();
+      };
+      density.onchange=()=>{
+        save();
+        if(!paused && !matchMedia('(prefers-reduced-motion: reduce)').matches) start();
+      };
+    }
+    function update() {
+      stop(); time=poster; paused=false;
+      if(kind===0) syncDensity();
+      studio.style.colorScheme=state.dark?'dark':'light';
+      zoneButtons.forEach((b,k)=>b.setAttribute('aria-pressed',String(state.zone===k)));
+      cagesButton.setAttribute('aria-pressed',String(state.cages));
+      theme.innerHTML=svg(state.dark?icons.sun:icons.moon);
+      theme.setAttribute('aria-label',state.dark?'Thème clair':'Thème sombre');
+      loop.setAttribute('aria-pressed',String(state.loop));
+      speed.textContent=String(state.speed).replace('.',',')+'×';
+      speed.setAttribute('aria-label','Vitesse de lecture '+speed.textContent);
+      touch.setAttribute('aria-label','Rejouer depuis la ligne '+Math.ceil(geo.origin.y)+', colonne '+Math.ceil(geo.origin.x)+'. Flèches pour changer de case.');
+      draw();
+    }
+    cagesButton.innerHTML=svg(icons.cages,16)+'Cages';
+    loop.innerHTML=svg(icons.loop,19);
+    play.onclick=()=>{
+      if(playing) {stop(); paused=time<1; draw()}
+      else {start(paused && time<1?time:0); paused=false}
+    };
+    range.oninput=()=>{stop(); paused=true; time=+range.value/settings.duration; draw()};
+    loop.onclick=()=>{
+      state.loop=!state.loop;
+      players.forEach(p=>p.syncLoop());
+      if(state.loop && !playing) start();
+      if(!state.loop && time===1) {stop(); draw()}
+      save();
+    };
+    speed.onclick=()=>{state.speed=state.speed===1?.5:state.speed===.5?.25:1; change()};
+    function restyle() {
+      const current=time, running=playing;
+      refresh(); save();
+      if(running) start();
+      else {time=current; draw()}
+    }
+    theme.onclick=()=>{state.dark=!state.dark; restyle()};
+    cagesButton.onclick=()=>{state.cages=!state.cages; restyle()};
+    touch.onclick=e=>{
+      if(e.detail) {
+        const box=touch.getBoundingClientRect();
+        const coord=(v,w)=>Math.min(8,Math.floor(9*clamp(v/w)));
+        state.index=9*coord(e.clientY-box.top,box.height)+coord(e.clientX-box.left,box.width);
+      }
+      change();
+    };
+    touch.onkeydown=e=>{
+      const deltas={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+      if(!deltas[e.key]) return;
+      e.preventDefault();
+      const [dx,dy]=deltas[e.key], bound=x=>Math.max(0,Math.min(8,x));
+      state.index=bound(state.index%9+dx)+9*bound(Math.floor(state.index/9)+dy);
+      refresh(); save();
+    };
+    new ResizeObserver(draw).observe(canvas);
+    new MutationObserver(update).observe(section,{attributeFilter:['hidden']});
+    if(globalThis.Tweak) {
+      const tweak=new Tweak({container:studio,onChange:draw});
+      tweak.addSlider(settings,'duration',{label:'Durée',min:300,max:2200,step:10,unit:'ms'});
+      tweak.addSlider(settings,'intensity',{label:'Intensité du motif',min:50,max:140,step:5,unit:'%'});
+    }
+    return {refresh:update,draw,syncLoop:()=>loop.setAttribute('aria-pressed',String(state.loop))};
+  }
+  root.querySelectorAll('section[data-variant]').forEach((section,k)=>players.push(setup(section,k)));
+  refresh();
+  Promise.all(['SudokType','SudokDigits'].map(font=>document.fonts.load('24px '+font))).then(()=>players.forEach(p=>p.draw())).catch(()=>{});
+})();
+</script>
+<aside aria-label="Choix de l’animation">
+  <h1>Animations de complétion</h1>
+  <h2>Matrices de points</h2>
+  <button aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 48 48"></svg><span><b>Onde</b><small>Une vague de points traverse les cases et s’efface dans son sillage.</small></span></button>
+  <button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 48 48"></svg><span><b>Afficheur</b><small>Chaque chiffre se recompose en points rouges, case après case.</small></span></button>
+  <h2>Variations libres</h2>
+  <button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 48 48"></svg><span><b>Fil rouge</b><small>Deux aiguilles brodent le contour de la zone jusqu’à se rejoindre.</small></span></button>
+  <button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 48 48"></svg><span><b>Dominos</b><small>Les cases pivotent en cascade et dévoilent leur face inversée.</small></span></button>
+  <h2>Hors cadre</h2>
+  <button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 48 48"></svg><span><b>Supernova</b><small>Les chiffres éclatent en particules et dessinent le dernier chiffre en grand.</small></span></button>
+  <p>Touche une case pour y placer le dernier chiffre et lancer l’animation.</p>
+</aside>
+<script>
+  const panels=document.querySelectorAll('#netro-motion section');
+  const choices=document.querySelectorAll('aside button');
+  choices.forEach((button,k)=>{
+    button.onclick=()=>{
+      panels.forEach((p,i)=>{ p.hidden=i!==k; choices[i].setAttribute('aria-pressed',String(i===k)) });
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        requestAnimationFrame(()=>panels[k].querySelector('.touch').click());
+    };
+    const icon=button.querySelector('svg');
+    const dot=(x,y,r,fill='#ee2a2f')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'"/>';
+    const paths=[
+      Array.from({length:49},(_,i)=>{
+        const x=i%7-3,y=Math.floor(i/7)-3,d=Math.hypot(x,y);
+        return dot(24+x*6,24+y*6,Math.max(.7,2.9-Math.abs(d-2.25)*1.5),d>3?'currentColor':'#ee2a2f');
+      }).join(''),
+      [14,17,17,14,17,17,14].map((row,y)=>[16,8,4,2,1].map((bit,x)=>dot(12+x*6,6+y*6,row&bit?2.45:.66,row&bit?'#ee2a2f':'currentColor')).join('')).join(''),
+      '<rect x="4" y="9" width="40" height="30" fill="none" stroke="#ee2a2f" stroke-width="2.8" stroke-dasharray="4 3"/>'+dot(24,9,4)+dot(24,39,4),
+      '<path fill="currentColor" d="M2 13h9v22H2zm32 0h11v22H34z"/><path fill="#ee2a2f" d="m16 11 12 4v22l-12-4z"/>',
+      Array.from({length:32},(_,i)=>dot(24+Math.cos(i*2.4)*Math.sqrt(i)*3.95,24+Math.sin(i*2.4)*Math.sqrt(i)*3.95,3-i*.063)).join('')
+    ];
+    icon.innerHTML=paths[k];
+  });
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches) panels[0].querySelector('.loop').click();
+</script>
+<!-- Motion -->
+</main>
+</html>

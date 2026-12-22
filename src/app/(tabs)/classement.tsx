@@ -1,7 +1,5 @@
 // Classement : top 10 et ligne du joueur épinglée, sans liste qui défile. Le filtre « Amis » est un emplacement réservé.
-import { useEffect } from 'react';
 import { useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { RankRow } from '@/components/Online';
 import { BigBtn, Btn, Card, Screen, ScreenTitle, T } from '@/components/ui';
@@ -13,22 +11,6 @@ import { useTheme } from '@/theme/useTheme';
 const TABS: { key: BoardTab; label: string }[] = [
   { key: 'daily', label: 'Jour' }, ...LEVELS.map(l => ({ key: l as Level, label: LEVEL_NAMES[l] }))
 ];
-
-function Live() {
-  const t = useTheme();
-  const live = useStore(s => s.board.live), tick = useStore(s => s.board.tick);
-  const pulse = useSharedValue(1);
-  useEffect(() => {
-    if (tick) pulse.value = withSequence(withTiming(1.3, { duration: 300 }), withTiming(1, { duration: 300 }));
-  }, [tick, pulse]);
-  const dot = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Animated.View style={[{ width: 7, height: 7, borderRadius: 4, backgroundColor: live === 'on' ? t.c.ok : t.c.err }, dot]} />
-      <T muted style={{ fontSize: 12, fontWeight: '600' }}>{live === 'on' ? 'auto · 30 s' : 'hors ligne'}</T>
-    </View>
-  );
-}
 
 export default function Ranking() {
   const t = useTheme();
@@ -44,9 +26,7 @@ export default function Ranking() {
   const pct = share <= 50 ? `top ${share} %` : undefined;
   return (
     <Screen>
-      <View style={{ height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <ScreenTitle>Classement</ScreenTitle><Live />
-      </View>
+      <View style={{ height: 52, justifyContent: 'center' }}><ScreenTitle>Classement</ScreenTitle></View>
 
       <View accessibilityRole="tablist" style={[{ flexDirection: 'row', gap: 2, padding: 4, borderRadius: 999, backgroundColor: t.c.panel }, hairline(t)]}>
         {TABS.map(it => {

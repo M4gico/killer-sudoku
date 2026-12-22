@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 
-import { fmtCountdown, nextDailyAt, parisOffset } from './daily';
+import { dailyEndsAt, fmtCountdown, nextDailyAt, parisOffset } from './daily';
 
 const utc = (s: string) => Date.parse(s + 'Z');
 
@@ -28,6 +28,13 @@ describe('nextDailyAt (minuit à Paris)', () => {
       expect(parisOffset(t)).toBeGreaterThan(0);
     }
   });
+});
+
+test('dailyEndsAt : minuit à Paris à la fin du jour donné, hiver, été et changements d\'heure', () => {
+  expect(dailyEndsAt('2026-12-22')).toBe(utc('2026-12-22T23:00:00'));
+  expect(dailyEndsAt('2026-07-14')).toBe(utc('2026-07-14T22:00:00'));
+  expect(dailyEndsAt('2026-03-29')).toBe(utc('2026-03-29T22:00:00'));
+  expect(dailyEndsAt('2026-10-25')).toBe(utc('2026-10-25T23:00:00'));
 });
 
 test('fmtCountdown', () => {

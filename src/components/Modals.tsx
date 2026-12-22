@@ -1,13 +1,13 @@
 // Fenêtres centrées (pseudo / accueil, confirmation), aiguillage des feuilles et de l'écran de fin, et toast.
 import { useEffect, useState, type ReactNode } from 'react';
-import { Platform, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { cubicBezier, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Rect } from 'react-native-svg';
 
 import {
-  answerConfirm, closeModal, joinOnline, nameDismiss, openTuto, toast, useStore
+  answerConfirm, closeModal, joinOnline, nameDismiss, openTuto, toast, useStore, type Severity
 } from '@/state/store';
-import { mix } from '@/theme/tokens';
 import { useTheme, WIDE } from '@/theme/useTheme';
 import { EndScreen } from './End';
 import { AccountSheet, LevelsSheet, MenuSheet, NotesSheet, SettingsSheet } from './Sheets';
@@ -25,41 +25,89 @@ const CARD_POP_IN = {
   animationDuration: 460, animationTimingFunction: cubicBezier(0.34, 1.56, 0.64, 1)
 };
 
-function Shell({ children, onBackdrop, width = 380, align = 'center', blur }: { children: ReactNode; onBackdrop: () => void; width?: number; align?: 'center' | 'left'; blur?: boolean }) {
+/** Couleur du niveau : la couture et le bouton principal. */
+function useLevel(level: Severity): { bg: string; fg: string } {
+  const { c } = useTheme();
+  return { info: { bg: c.info, fg: c.infoInk }, warn: { bg: c.warn, fg: c.warnInk }, danger: { bg: c.accent, fg: c.accentInk } }[level];
+}
+
+const SEAM = { inset: 8, dot: 3, step: 6 };
+/** Couture : points ronds tout autour de la fenêtre, à l'intérieur du bord. En SVG comme les cages, pour le même rendu partout.
+ *  Le pas est ajusté au périmètre pour que le dernier point retombe sur le premier. */
+function Seam({ color }: { color: string }) {
   const t = useTheme();
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const w = box.w - SEAM.dot, h = box.h - SEAM.dot, r = t.r.modal - SEAM.inset - SEAM.dot / 2;
+  const around = 2 * (w + h) - 8 * r + 2 * Math.PI * r;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', inset: SEAM.inset }}
+      onLayout={e => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      {w > 0 && h > 0 ? (
+        <Svg width={box.w} height={box.h}>
+          <Rect x={SEAM.dot / 2} y={SEAM.dot / 2} width={w} height={h} rx={r} fill="none" stroke={color} strokeWidth={SEAM.dot}
+            strokeDasharray={[0, around / Math.round(around / SEAM.step)]} strokeLinecap="round" />
+        </Svg>
+      ) : null}
+    </View>
+  );
+}
+
+function Shell({ children, onBackdrop, level }: { children: ReactNode; onBackdrop: () => void; level: Severity }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const { bg } = useLevel(level);
   return (
     <Animated.View style={{
-      position: 'absolute', inset: 0, zIndex: 50, alignItems: 'center', justifyContent: 'center', padding: 20,
-      backgroundColor: 'rgba(10,12,20,0.45)', ...(blur ? ({ backdropFilter: 'blur(3px)' } as object) : {}),
-      ...BACKDROP_IN
+      position: 'absolute', inset: 0, zIndex: 50,
+      backgroundColor: 'rgba(10,12,20,0.45)', ...BACKDROP_IN
     }}>
-      <Pressable style={{ position: 'absolute', inset: 0 }} onPress={onBackdrop} accessibilityLabel="Fermer" />
-      <Animated.View style={{ width: '100%', maxWidth: width, ...CARD_FADE_IN }}>
-        <Animated.View style={{
-          backgroundColor: t.c.panel, borderRadius: t.r.modal, paddingTop: 26, paddingHorizontal: 26, paddingBottom: 20,
-          alignItems: align === 'center' ? 'center' : 'stretch', boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
-          ...CARD_POP_IN
+      {/* clavier ouvert : la carte se centre dans la place qui reste, et défile si elle est trop haute */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <Pressable style={{ position: 'absolute', inset: 0 }} onPress={onBackdrop} accessibilityLabel="Fermer" />
+        <View pointerEvents="box-none" style={{
+          flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20,
+          paddingTop: Math.max(insets.top + 4, 20), paddingBottom: 20
         }}>
-          {children}
-        </Animated.View>
-      </Animated.View>
+          <Animated.View style={{ width: '100%', maxWidth: 360, flexShrink: 1, ...CARD_FADE_IN }}>
+            <Animated.View style={{
+              flexShrink: 1, backgroundColor: t.c.panel, borderRadius: t.r.modal, boxShadow: '0 20px 60px rgba(0,0,0,0.3)', ...CARD_POP_IN
+            }}>
+              {/* le contenu défile à l'intérieur de la couture, jamais dessous */}
+              <ScrollView bounces={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1, margin: SEAM.inset + SEAM.dot + 1 }}
+                contentContainerStyle={{ paddingTop: 22, paddingHorizontal: 14, paddingBottom: 14, alignItems: 'center' }}>
+                {children}
+              </ScrollView>
+              <Seam color={bg} />
+            </Animated.View>
+          </Animated.View>
+        </View>
+      </KeyboardAvoidingView>
     </Animated.View>
   );
 }
 
-function H2({ children, size = 25.6 }: { children: ReactNode; size?: number }) {
-  return <T mono style={{ fontSize: size, fontWeight: '700', marginBottom: 4, textAlign: 'center' }}>{children}</T>;
+/** Espaces insécables : « ? », « ! » et les guillemets ne restent jamais seuls en bout de ligne. */
+const nbsp = (s: string) => s.replace(/ ([?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+
+function Title({ children }: { children: string }) {
+  return <T mono accessibilityRole="header" style={{ fontSize: 21, lineHeight: 26, fontWeight: '700', textAlign: 'center' }}>{nbsp(children)}</T>;
+}
+function Body({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  return <T style={{ fontSize: 15, lineHeight: 22, color: t.c.muted2, textAlign: 'center' }}>{children}</T>;
 }
 
 function Row({ children }: { children: ReactNode }) {
-  return <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>{children}</View>;
+  return <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch', marginTop: 22 }}>{children}</View>;
 }
-function MBtn({ label, onPress, primary, danger, disabled }: { label: string; onPress: () => void; primary?: boolean; danger?: boolean; disabled?: boolean }) {
+/** Bouton de fenêtre. level : bouton principal, à la couleur du niveau ; sans : bouton gris. */
+function MBtn({ label, onPress, level, disabled }: { label: string; onPress: () => void; level?: Severity; disabled?: boolean }) {
   const t = useTheme();
-  const bg = primary ? (danger ? t.c.err : t.c.accent) : t.c.btn;
-  const fg = primary ? (danger ? '#fff' : t.c.accentInk) : t.c.ink;
+  const main = useLevel(level || 'info');
+  const { bg, fg } = level ? main : { bg: t.c.btn, fg: t.c.ink };
   return (
-    <Btn onPress={onPress} disabled={disabled} style={{ flex: 1, borderRadius: t.r.btn, padding: 11, alignItems: 'center', backgroundColor: bg, opacity: disabled ? 0.6 : 1 }}>
+    <Btn onPress={onPress} disabled={disabled} accessibilityRole="button" hoverStyle={{ opacity: 0.9 }}
+      style={{ flex: 1, minHeight: 46, borderRadius: t.r.btn, padding: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: disabled ? 0.6 : 1 }}>
       <T style={{ fontWeight: '600', color: fg, textAlign: 'center' }}>{label}</T>
     </Btn>
   );
@@ -82,58 +130,50 @@ function NameModal() {
   const join = () => joinOnline(name, invite);
   if (step === 'intro') {
     return (
-      <Shell onBackdrop={closeModal}>
-        <T style={{ fontSize: 35.2 }}>👋</T>
-        <H2>{introTitle}</H2>
-        <T muted style={{ fontSize: 13.8, lineHeight: 20, textAlign: 'center', marginTop: 6, marginBottom: 6 }}>
-          Tu veux voir comment ça marche ? Un petit tutoriel animé t&apos;explique les règles du Killer Sudoku, pas à pas.
-        </T>
+      <Shell level="info" onBackdrop={closeModal}>
+        <Title>{introTitle}</Title>
+        <View style={{ marginTop: 12 }}>
+          <Body>Tu veux voir comment ça marche ? Un petit tutoriel animé t&apos;explique les règles du Killer Sudoku, pas à pas.</Body>
+        </View>
         <Row>
-          <MBtn label="Non merci" onPress={() => { closeModal(); toast('Le tutoriel reste disponible avec le bouton « Tutoriel » en haut'); }} />
-          <MBtn primary label="Voir le tutoriel" onPress={() => { closeModal(); openTuto(); }} />
+          <MBtn label="Non merci" onPress={() => { closeModal(); toast('Le tutoriel reste disponible dans l\'onglet Profil'); }} />
+          <MBtn level="info" label="Voir le tutoriel" onPress={() => { closeModal(); openTuto(); }} />
         </Row>
       </Shell>
     );
   }
   return (
-    <Shell onBackdrop={nameDismiss}>
-      <T style={{ fontSize: 35.2 }}>🏆</T>
-      <H2>Choisis ton pseudo</H2>
-      <T muted style={{ fontSize: 13.8, lineHeight: 20, textAlign: 'center', marginTop: 6 }}>
-        Pour jouer la grille du jour et apparaître au classement. Il reste lié à {Platform.OS === 'web' ? 'ce navigateur' : 'cet appareil'}.
-      </T>
+    <Shell level="info" onBackdrop={nameDismiss}>
+      <Title>Choisis ton pseudo</Title>
+      <View style={{ marginTop: 12, marginBottom: 6 }}>
+        <Body>Pour jouer la grille du jour et apparaître au classement. Il reste lié à {Platform.OS === 'web' ? 'ce navigateur' : 'cet appareil'}.</Body>
+      </View>
       <TextInput value={name} onChangeText={setName} maxLength={16} placeholder="Ton pseudo" placeholderTextColor={t.c.muted}
         autoComplete="nickname" spellCheck={false} autoCorrect={false} autoFocus onSubmitEditing={join} accessibilityLabel="Pseudo" style={input} />
       {inviteNeeded ? (
         <TextInput value={invite} onChangeText={setInvite} maxLength={64} placeholder="Code d'invitation" placeholderTextColor={t.c.muted}
           autoComplete="off" spellCheck={false} autoCorrect={false} autoCapitalize="none" onSubmitEditing={join} accessibilityLabel="Code d'invitation" style={input} />
       ) : null}
-      <T style={{ color: t.c.err, fontSize: 13.1, marginTop: 8, marginBottom: 4, minHeight: 18 }}>{err}</T>
+      {err ? <T accessibilityRole="alert" style={{ color: t.c.err, fontSize: 13, lineHeight: 18, marginTop: 10, textAlign: 'center' }}>{err}</T> : null}
       <Row>
         <MBtn label="Plus tard" onPress={nameDismiss} />
-        <MBtn primary label="C'est parti" onPress={join} disabled={joining} />
+        <MBtn level="info" label="C'est parti" onPress={join} disabled={joining} />
       </Row>
     </Shell>
   );
 }
 
 function ConfirmModal() {
-  const t = useTheme();
   const o = useStore(s => s.confirm);
   if (!o) return null;
-  const lines = ([] as string[]).concat(o.text || []);
+  const lines = ([] as string[]).concat(o.text || []), level = o.level || 'info';
   return (
-    <Shell onBackdrop={() => answerConfirm(false)} width={360} blur>
-      <View style={{ width: 56, height: 56, marginBottom: 10, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: mix(o.danger ? t.c.err : t.c.accent, t.c.panel, 0.14) }}>
-        <T style={{ fontSize: 27.2 }}>{o.icon || '❓'}</T>
-      </View>
-      <H2 size={20.8}>{o.title || 'Confirmer ?'}</H2>
-      <View style={{ marginTop: 8, marginBottom: 18 }}>
-        {lines.map((l, i) => <T key={i} muted style={{ fontSize: 14.4, lineHeight: 21.6, marginBottom: 4, textAlign: 'center' }}>{l}</T>)}
-      </View>
+    <Shell level={level} onBackdrop={() => answerConfirm(false)}>
+      <Title>{o.title || 'Confirmer ?'}</Title>
+      <View style={{ marginTop: 12, gap: 6 }}>{lines.map((l, i) => <Body key={i}>{nbsp(l)}</Body>)}</View>
       <Row>
         <MBtn label={o.cancel || 'Annuler'} onPress={() => answerConfirm(false)} />
-        <MBtn primary danger={o.danger} label={o.ok || 'Confirmer'} onPress={() => answerConfirm(true)} />
+        <MBtn level={level} label={o.ok || 'Confirmer'} onPress={() => answerConfirm(true)} />
       </Row>
     </Shell>
   );

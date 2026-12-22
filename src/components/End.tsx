@@ -5,12 +5,11 @@ import Animated from 'react-native-reanimated';
 
 import { fmtTime, MAX_MISTAKES } from '@/games/killer/game';
 import { LEVEL_NAMES } from '@/games/killer/types';
-import { fmtCountdown } from '@/online/daily';
 import { endToBoard, leaveEnd, playLevel } from '@/state/nav';
 import { restart, toast, useStore } from '@/state/store';
 import { useTheme } from '@/theme/useTheme';
 import { IconClose, IconShare } from './icons';
-import { useNextDailyLeft } from './Online';
+import { NextDaily } from './Online';
 import { BigBtn, Btn, Card, Kick, RoundBtn, Screen, Soon, T } from './ui';
 
 const FADE_IN = { animationName: { from: { opacity: 0 } }, animationDuration: 260, animationTimingFunction: 'ease-out' } as const;
@@ -31,7 +30,7 @@ export function EndScreen() {
   const t = useTheme();
   const { height } = useWindowDimensions();
   const e = useStore(s => s.end);
-  const left = useNextDailyLeft(!!e?.daily);
+  const date = useStore(s => s.G?.daily?.date);
   if (!e) return null;
   const won = e.kind === 'won', lvl = LEVEL_NAMES[e.level], time = fmtTime(e.seconds);
   const chartH = height < 740 ? 64 : 108;
@@ -91,7 +90,7 @@ export function EndScreen() {
         <View style={{ flex: 1 }} />
 
         {e.daily ? (
-          <T muted style={{ fontSize: 13, textAlign: 'center' }}>Nouvelle grille dans <T mono style={{ fontSize: 13, fontWeight: '700' }}>{fmtCountdown(left)}</T></T>
+          <NextDaily center date={date} color={t.c.ink} sub={t.c.muted} />
         ) : (
           <Btn onPress={endToBoard} accessibilityRole="link" style={{ alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 12 }}>
             <T muted style={{ fontSize: 13.5, fontWeight: '600', textDecorationLine: 'underline' }}>Voir le classement</T>

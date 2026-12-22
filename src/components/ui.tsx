@@ -41,7 +41,7 @@ export function Soon({ style }: { style?: StyleProp<ViewStyle> }) {
   );
 }
 
-/** Bouton rond de 44 px (retour, menu, tutoriel, fermer). */
+/** Bouton rond de 44 px (retour, menu, réglages, fermer). */
 export function RoundBtn({ label, onPress, children, flat, size = 44 }: { label: string; onPress: () => void; children: ReactNode; flat?: boolean; size?: number }) {
   const t = useTheme();
   return (

@@ -4,9 +4,9 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 type P = { size?: number; color: string };
 const stroke = (color: string, w = 2) => ({ fill: 'none', stroke: color, strokeWidth: w, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const });
 
-export const IconHelp = ({ size = 20, color }: P) => (
+export const IconGear = ({ size = 20, color }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
-    <Circle cx="12" cy="12" r="9.5" /><Path d="M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.3-2.6 4" /><Circle cx="12" cy="17.6" r=".6" fill={color} />
+    <Path d="M10.3 2.5h3.4l.6 2.8 1.9 1.1 2.7-.9 1.7 2.9-2.1 1.9v2.4l2.1 1.9-1.7 2.9-2.7-.9-1.9 1.1-.6 2.8h-3.4l-.6-2.8-1.9-1.1-2.7.9-1.7-2.9 2.1-1.9v-2.4L3.4 8.4l1.7-2.9 2.7.9 1.9-1.1z" /><Circle cx="12" cy="11.5" r="3" />
   </Svg>
 );
 export const IconPlay = ({ size = 14, color }: P) => (

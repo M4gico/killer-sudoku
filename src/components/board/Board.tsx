@@ -15,7 +15,8 @@ import { SEL_CURVES, selectionLook, type SelCurve, type Weight } from '@/theme/s
 import { alpha, strokesFor } from '@/theme/tokens';
 import { useSelStyle, useTheme } from '@/theme/useTheme';
 import { T } from '../ui';
-import { completion, type Pulse } from './completion';
+import { completion } from './completion';
+import { CompletionEffect } from './CompletionEffect';
 
 const LINES = gridLines();
 
@@ -52,23 +53,16 @@ const LAYERS = 6;
 interface CellProps {
   i: number; cs: number; bg: string; v: number; notes: number; hl: number;
   valColor: string; valWeight: Weight; digit: number; noteColor: string; hlColor: string;
-  effectKey: number; pulse?: Pulse; won: boolean; ms: number; curve: SelCurve;
+  errorKey: number; won: boolean; ms: number; curve: SelCurve;
   selected: boolean;
   /** calque de sélection (null : jamais choisie récemment) : fond, opacité et couleurs du contenu posé dessus */
   selFill: string | null; selOpacity?: number; selVal?: string; selNote?: string;
 }
 
-const ripple = { from: { opacity: 0 }, '30%': { opacity: 0.18 }, to: { opacity: 0 } };
-const bloom = {
-  from: { opacity: 0, transform: [{ scale: 0.35 }] },
-  '38%': { opacity: 0.24, transform: [{ scale: 1 }] },
-  to: { opacity: 0, transform: [{ scale: 1 }] }
-};
-
 const Cell = memo(function Cell(p: CellProps) {
   const { c: colors } = useTheme();
   const r = rowOf(p.i), c = colOf(p.i);
-  const { cs, pulse } = p;
+  const { cs } = p;
   const winDelay = (r + c) * 28;
   const content = (valColor: string, noteColor: string) => p.v ? (
     <T digits style={{ fontSize: cs * p.digit, lineHeight: cs * p.digit * 1.16, includeFontPadding: false, color: valColor, fontWeight: p.valWeight }}>{p.v}</T>
@@ -97,12 +91,7 @@ const Cell = memo(function Cell(p: CellProps) {
         position: 'absolute', inset: 0, backgroundColor: colors.same, opacity: 0,
         animationName: { from: { opacity: 0 }, '40%': { opacity: 1 }, to: { opacity: 0 } },
         animationDuration: 900, animationDelay: winDelay
-      }} /> : pulse ? <Animated.View key={p.effectKey} pointerEvents="none" style={{
-        position: 'absolute', inset: 0, opacity: 0,
-        backgroundColor: p.selected ? colors.cellbg : colors.primary,
-        animationName: pulse.block ? bloom : ripple, animationDelay: pulse.delay,
-        animationDuration: pulse.block ? 440 : 320, animationTimingFunction: 'ease-out'
-      }} /> : p.effectKey ? <Animated.View key={p.effectKey} pointerEvents="none" style={{
+      }} /> : p.errorKey ? <Animated.View key={p.errorKey} pointerEvents="none" style={{
         position: 'absolute', inset: 0, backgroundColor: colors.errBg, opacity: 0,
         animationName: { from: { opacity: 1 }, '60%': { opacity: 1 }, to: { opacity: 0 } }, animationDuration: 1600
       }} /> : null}
@@ -181,7 +170,7 @@ export function Board({ bw }: { bw: number }) {
   // Une reprise, une annulation ou une sélection ne rejoue jamais la dernière animation.
   const cell = reduced || entry === initialEntry ? -1 : entry.cell;
   const won = cell >= 0 && !!G?.finished && !G.lost;
-  const pulses = useMemo(() => {
+  const completed = useMemo(() => {
     if (cell < 0 || won || !geo || !cages || !values || !solution || values[cell] !== solution[cell]) return;
     return completion(values, solution, cell, cages[geo.cageOf[cell]].cells);
   }, [cell, won, geo, cages, values, solution]);
@@ -222,11 +211,10 @@ export function Board({ bw }: { bw: number }) {
       if (conflict || wrong) valColor = c.err;
       const valWeight = String(given ? st.given : st.user) as Weight;
       const look = recent.includes(i) ? selectionLook(c, st, bg, conflict || wrong) : null;
-      const pulse = pulses?.get(i);
       cells.push(
         <Cell key={i} i={i} cs={cs} bg={bg} v={v} notes={v ? 0 : G.notes[i]} hl={opts.highlightSame && !v && G.notes[i] ? sv : 0}
           valColor={valColor} valWeight={valWeight} digit={st.digit / 100} noteColor={c.user} hlColor={c.accent}
-          effectKey={pulse || (wrong && cell === i) ? entry.n : 0} pulse={pulse} won={won} ms={ms} curve={curve}
+          errorKey={wrong && cell === i ? entry.n : 0} won={won} ms={ms} curve={curve}
           selected={isSel} selFill={look?.fill ?? null} selOpacity={look?.opacity}
           selVal={look ? conflict || wrong ? look.err : look.ink ?? valColor : undefined}
           selNote={look ? look.ink ? alpha(look.ink, 0.8) : c.ink : undefined} />
@@ -263,6 +251,9 @@ export function Board({ bw }: { bw: number }) {
           <Path d={LINES.thick} stroke={c.line} strokeWidth={line.thick} fill="none" />
         </Svg>
         {edges}
+        {geo && completed && (completed.seam || completed.wave.size > 0) ? (
+          <CompletionEffect key={entry.n} size={inner} cell={cell} cageOf={geo.cageOf} {...completed} />
+        ) : null}
         </View>
         {sums}
       </View>

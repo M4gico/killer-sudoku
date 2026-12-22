@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudok · Complétion d’une cage</title>
+<style>
+  body { margin:0; color-scheme:light dark; background:light-dark(#eeeeeb,#0c0c0d); display:grid; place-items:center; min-height:100svh }
+  main { width:min(820px,100%); box-sizing:border-box; padding:24px 12px; display:grid; grid-template-columns: minmax(0,440px) 1fr; gap:36px; align-items:center }
+  aside { font:15px SudokUI,system-ui,sans-serif; color:light-dark(#121212,#f1f1f1) }
+  aside h1 { font:700 24px SudokType,monospace; letter-spacing:-1px; margin:0 0 24px }
+
+  aside button { display:flex; text-align:left; gap:15px; color:inherit; border:0; width:100%; align-items:center; padding:12px; background:none; border-radius:16px; font:inherit; cursor:pointer }
+  aside button[aria-pressed=true] { background:light-dark(#121212,#f1f1f1); color:light-dark(#fafaf8,#161617) }
+  aside button:hover { box-shadow:inset 0 0 0 1px currentColor }
+
+  aside b { font:700 17px SudokType,monospace }
+  aside small { display:block; font-size:13px; line-height:1.45; opacity:.8; margin-top:3px }
+  aside p { font-size:13px; line-height:1.5; margin:22px 12px 0 }
+  @media(max-width:725px){
+    main { grid-template-columns:100%; width:min(460px,100%); gap:12px; padding:10px 6px }
+    aside { order:-1; display:flex; gap:2px }
+    aside :is(h1,h2,small,p) {display:none}
+    aside button { flex:1; padding:12px 0; gap:2px; flex-direction:column; border-radius:12px }
+
+    aside b { font:600 clamp(10px,2.6vw,12px) SudokUI,system-ui }
+  }
+</style>
+<main>
+<!-- Previews -->
+<div id="netro-cage" class="viz-carousel viz-dotted-background" aria-label="Complétion d’une cage" data-previous-label="Précédente" data-next-label="Suivante">
+  <section data-variant="Voile"></section>
+  <section data-variant="Couture" hidden></section>
+  <section data-variant="Diffusion" hidden></section>
+  <section data-variant="Trame" hidden></section>
+  <section data-variant="Signature" hidden></section>
+</div>
+<style>
+  @font-face { font-family:SudokType; src:url('../assets/fonts/SudokMono-Bold.ttf') }
+  @font-face { font-family:SudokUI; src:url('../assets/fonts/SudokSans-Medium.ttf') }
+  @font-face { font-family:SudokDigits; src:url('../assets/fonts/SudokChiffres-500.ttf') }
+  #netro-cage { width:100%; min-width:0 }
+  #netro-cage .studio {
+    --paper:light-dark(#fafaf8,#161617); --ink:light-dark(#121212,#f1f1f1);
+    --soft:light-dark(#ededea,#28282a); --red:light-dark(#d71921,#ee2a2f);
+    --quiet:light-dark(#62625c,#b9b9b4);
+    width:min(100%,434px); box-sizing:border-box; margin:0 auto; padding:14px clamp(10px,3%,18px) 15px;
+    background:var(--paper); color:var(--ink); font:14px SudokUI,system-ui,sans-serif;
+    border-radius:24px; box-shadow:0 0 0 1px light-dark(#0001,#fff2),0 6px 18px #0000000a;
+    container-type:inline-size;
+  }
+  #netro-cage .studio * { box-sizing:border-box }
+  #netro-cage .bar { display:flex; align-items:center; gap:6px }
+  #netro-cage .logo { font:24px SudokType,monospace; letter-spacing:-1.6px; margin-right:auto }
+  #netro-cage .logo::after { content:''; display:inline-block; width:7px; height:7px; margin-left:3px; border-radius:100%; background:var(--red) }
+  #netro-cage .studio button {
+    appearance:none; padding:0; background:var(--soft); border:0; color:var(--ink); font:inherit;
+    border-radius:50px; display:flex; justify-content:center; align-items:center; min-height:40px;
+    gap:6px; touch-action:manipulation; transition:background-color .15s,color .15s;
+  }
+  #netro-cage .studio button:active { transform:scale(.97) }
+  #netro-cage .studio button[aria-pressed=true], #netro-cage .studio .play { color:var(--paper); background:var(--ink) }
+  #netro-cage .studio .round { width:40px; flex:none }
+  #netro-cage .studio .zoom { padding:0 13px; font-size:13px }
+  #netro-cage .zones { margin:12px 0 14px; display:flex; padding:3px; border-radius:15px; background:var(--soft) }
+  #netro-cage .studio .zones button { flex:1; border-radius:12px; font-size:13px; gap:5px }
+  #netro-cage .studio .board { width:100%; aspect-ratio:1; position:relative; isolation:isolate }
+  #netro-cage .studio canvas { width:108%; height:108%; position:absolute; inset:-4%; pointer-events:none; z-index:-1 }
+  #netro-cage .studio .touch { width:100%; height:100%; background:transparent; border-radius:0 }
+  #netro-cage .studio .touch:active { transform:none }
+  #netro-cage .studio .timeline { margin:12px 0 5px; gap:12px }
+  #netro-cage .timeline input { flex:1; min-width:0; height:26px; appearance:none; background:none; margin:0; accent-color:var(--red) }
+  #netro-cage .timeline input::-webkit-slider-runnable-track { height:4px; background:linear-gradient(to right,var(--red) var(--progress),var(--soft) var(--progress)); border-radius:5px }
+  #netro-cage .timeline input::-webkit-slider-thumb { appearance:none; width:13px; height:13px; background:var(--red); border-radius:50%; margin-top:-4.5px }
+  #netro-cage .timeline input::-moz-range-track { background:var(--soft); height:4px }
+  #netro-cage .timeline input::-moz-range-progress { background:var(--red); height:4px }
+  #netro-cage .timeline input::-moz-range-thumb { background:var(--red); border:0 }
+  #netro-cage .timeline span { font:12px SudokType,monospace; color:var(--quiet); width:14ch; text-align:right; white-space:nowrap }
+  #netro-cage .studio .play { flex:1; min-height:44px }
+  #netro-cage .studio .speed { font:14px SudokType,monospace; width:72px }
+  #netro-cage .strength { display:block; margin-top:14px; padding-top:12px; border-top:1px solid var(--soft); font-size:13px }
+  #netro-cage .strength .count { margin-left:auto; color:var(--quiet); font:12px SudokType,monospace }
+  #netro-cage .strength input { display:block; width:100%; margin:0; height:36px; accent-color:var(--red) }
+  @media(pointer:coarse) { #netro-cage .strength input { height:44px } }
+  #netro-cage .studio svg { display:block; flex:none }
+  @container(max-width:355px) {
+    #netro-cage .zones svg { display:none }
+    #netro-cage .studio .zones button { font-size:12px }
+  }
+  @media(pointer:coarse) {
+    #netro-cage .studio button { min-height:44px }
+    #netro-cage .studio .round { width:44px }
+  }
+</style>
+<template id="netro-cage-player">
+  <div class="studio" lang="fr">
+    <div class="bar">
+      <div class="logo">Sudok</div>
+      <button class="zoom cursor-interaction" aria-pressed="false">Zoom</button>
+      <button class="round theme cursor-interaction" aria-label="Changer de thème"></button>
+    </div>
+    <div class="zones" role="group" aria-label="Exemples de cages"></div>
+    <div class="board">
+      <canvas aria-hidden="true"></canvas>
+      <button class="touch cursor-interaction"></button>
+    </div>
+    <div class="bar timeline">
+      <input type="range" min="0" step="1" aria-label="Position dans l’animation" class="cursor-interaction">
+      <span></span>
+    </div>
+    <div class="bar">
+      <button class="play cursor-interaction"></button>
+      <button class="round loop cursor-interaction" aria-label="Lecture en boucle"></button>
+      <button class="speed cursor-interaction"></button>
+    </div>
+    <label class="strength">
+      <span class="bar">Intensité <span class="count"></span></span>
+      <input type="range" min="10" max="100" step="5" value="55" aria-label="Intensité" class="cursor-interaction">
+    </label>
+  </div>
+</template>
+<script>
+(() => {
+  const root = document.getElementById('netro-cage');
+  const template = document.getElementById('netro-cage-player');
+  const solution = '876951324325684791491237586534712869217869453689345172953428617142576938768193245';
+  const givens = new Set([0,3,13,14,15,16,17,21,25,29,30,33,34,37,39,41,43,46,47,50,51,55,59,63,64,65,66,67,77,80]);
+  const cages = [[7,8],[79,80],[16,17],[25,26,35],[0,9],[18,19,20],[10,11],[1,2],[76,77,78],[3,4,12],[33,34],[72,73],[5,6],[54,63,64],[36,45,46],[27,28],[55,56,57],[37,38,47],[21,29,30],[74,75],[65,66,67],[68,69],[61,70,71],[44,53,62],[31,39,40],[23,32],[14,15,24],[13,22],[42,43,52],[41,50],[51,60],[58,59],[48,49]];
+  const cells = Array.from(solution, (v,i) => ({
+    i, v, x:i%9+.5, y:Math.floor(i/9)+.5, cage:cages.findIndex(c=>c.includes(i)),
+    visible:givens.has(i) || [1,6,9,11,19,23,26,28,32,36,38,42,45,49,53,56,58,61,70,72,76,78].includes(i)
+  }));
+  const examples = [41,40,56,77];
+  const themes = [
+    {ink:'#121212', paper:'#ffffff', line:'#dcdcd7', user:'#55554f', peer:'#f3f3f0', red:'#d71921'},
+    {ink:'#f1f1f1', paper:'#131314', line:'#2d2d2e', user:'#b9b9b4', peer:'#1b1b1c', red:'#ee2a2f'}
+  ];
+  const clamp = t=>Math.max(0,Math.min(1,t));
+  const smooth = t=>clamp(t)**2*(3-2*clamp(t));
+  const icons = {
+    play:'<path fill="currentColor" stroke="none" d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/>',
+    pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+    replay:'<path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/>',
+    loop:'<path d="m16 2 4 4-4 4M20 6H7a4 4 0 0 0-4 4v2m5 10-4-4 4-4m-4 4h13a4 4 0 0 0 4-4v-2"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
+    moon:'<path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>',
+
+  };
+  function svg(content,w=18) {
+    return '<svg aria-hidden="true" width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+content+'</svg>';
+  }
+  function shape(index) {
+    const group=cages[cells[index].cage].map(i=>cells[i]);
+    const left=Math.min(...group.map(c=>c.x))-.5, right=Math.max(...group.map(c=>c.x))+.5;
+    const top=Math.min(...group.map(c=>c.y))-.5, bottom=Math.max(...group.map(c=>c.y))+.5;
+    return {origin:cells[index],group,left,right,top,bottom,
+      sum:group.reduce((n,c)=>n+Number(c.v),0)};
+  }
+  function cageIcon(g) {
+    const {left,right,top,bottom,group}=g;
+    const side=22/Math.max(right-left,bottom-top);
+    return svg(group.map(c=>{
+      const x=12+(c.x-(left+right)/2)*side, y=12+(c.y-(top+bottom)/2)*side;
+      return '<rect x="'+(x-side*.43)+'" y="'+(y-side*.43)+'" width="'+side*.86+'" height="'+side*.86+'" rx="1" fill="currentColor" stroke="none"/>';
+    }).join(''),18);
+  }
+
+  // La découpe réunit les intérieurs des cases et les passages entre cases voisines.
+  const pad=.085;
+  function bounds(c) {
+    const {x,y,i}=c, box=cages[c.cage];
+    const l=x>1 && box.includes(i-1), r=x<8 && box.includes(i+1);
+    const u=box.includes(i-9), d=box.includes(i+9);
+    return {l,r,u,d,x0:x-.5+(l?0:pad),x1:x+.5-(r?0:pad),
+      y0:y-.5+(u?0:pad),y1:y+.5-(d?0:pad)};
+  }
+  function paint(ctx,geo,kind,t,p,intensity) {
+    const {origin:o,left,right,top,bottom,group}=geo;
+    const {ink,paper,line,red,user,peer}=p;
+    const gain=intensity/55;
+    const pulse=(a,b,c)=>smooth((t-a)/(b-a))*(1-smooth((t-b)/(c-b)));
+    const soft=pulse(.03,.31,.99);
+    const seam=pulse(.055,.34,.94);
+    const mark=pulse(.17,.43,.98);
+    const dark=p===themes[1];
+    const wash=gain*(dark?1.32:1);
+    const muted=dark?'#8e8e89':'#74746d';
+    const chosen=dark?'#1a1a1b':'#ededea';
+    const base=c=>c===o?ink:c.cage===o.cage?chosen:
+      c.x===o.x || c.y===o.y || (Math.floor(c.x/3)===Math.floor(o.x/3) && Math.floor(c.y/3)===Math.floor(o.y/3))?peer:paper;
+    function rect(x,y,width,height,color,alpha=1) {
+      if(alpha<=0) return;
+      ctx.globalAlpha=clamp(alpha); ctx.fillStyle=color; ctx.fillRect(x,y,width,height);
+    }
+    function dot(x,y,r,color=red,alpha=1) {
+      if(r<=.002 || alpha<=0) return;
+      ctx.globalAlpha=clamp(alpha); ctx.fillStyle=color;
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    }
+    function type(str,x,y,size,color,alpha,bold=false) {
+      if(alpha<=0) return;
+      ctx.globalAlpha=clamp(alpha); ctx.fillStyle=color;
+      ctx.font=(size*100)+'px '+(bold?'SudokType':'SudokDigits')+',monospace';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.save(); ctx.translate(x,y); ctx.scale(.01,.01); ctx.fillText(str,0,0); ctx.restore();
+    }
+    function stroke(x,y,X,Y,color,width,alpha=1) {
+      ctx.strokeStyle=color; ctx.lineWidth=width; ctx.globalAlpha=clamp(alpha);
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(X,Y); ctx.stroke();
+    }
+
+    function outline(c,fg,alpha,width) {
+      const {x0,y0,x1,y1,l,r,u,d}=bounds(c);
+      ctx.save(); ctx.lineCap='round'; ctx.setLineDash([.001,.083]);
+      if(!u) stroke(x0,y0,x1,y0,fg,width,alpha);
+      if(!d) stroke(x0,y1,x1,y1,fg,width,alpha);
+      if(!l) stroke(x0,y0,x0,y1,fg,width,alpha);
+      if(!r) stroke(x1,y0,x1,y1,fg,width,alpha);
+      ctx.restore();
+    }
+    function label(c) {
+      const box=cages[c.cage], active=c.cage===o.cage;
+      const sum=box.reduce((n,k)=>n+Number(solution[k]),0);
+      const x=c.x-.5,y=c.y-.5,w=sum>9?.36:.22, cx=x+.035+w/2;
+      const fg=c===o?paper:ink;
+      rect(x+.035,y+.025,w,.237,base(c));
+      const done=active?smooth((t-.34)/.6):Number(box.every(k=>cells[k].visible));
+      const signal=active && kind===4?clamp(mark*gain*.91):0;
+      if(signal>0) {
+        ctx.fillStyle=red; ctx.globalAlpha=signal*.28;
+        ctx.beginPath(); ctx.roundRect(x+.033,y+.034,w,.238,.058); ctx.fill();
+      }
+      type(sum,cx,y+.161,.232,fg,1,true);
+      if(done>0) type(sum,cx,y+.161,.232,muted,done,true);
+      if(signal>0) type(sum,cx,y+.161,.232,red,signal,true);
+    }
+    ctx.clearRect(-.4,-.4,9.8,9.8);
+    rect(0,0,9,9,paper);
+    for(const c of cells) rect(c.x-.5,c.y-.5,1,1,base(c));
+    ctx.save(); ctx.beginPath();
+    for(const c of group) {
+      const {x0,x1,y0,y1}=bounds(c);
+      ctx.rect(x0,y0,x1-x0,y1-y0);
+    }
+    ctx.clip();
+    if(kind===0) {
+      rect(left,top,right-left,bottom-top,red,.115*soft*wash);
+    } else if(kind===2) {
+      const far=Math.max(...group.map(c=>Math.hypot(c.x-o.x,c.y-o.y)))+.68;
+      const radius=.035+(far+.68)*smooth(t/.84);
+      const halo=ctx.createRadialGradient(o.x,o.y,0,o.x,o.y,radius);
+      for(const [pos,a] of [[0,.23],[.5,.57],[.77,1],[1,0]]) {
+        const rgb=dark?'238,42,47':'215,25,33';
+        halo.addColorStop(pos,'rgba('+rgb+','+a+')');
+      }
+      rect(left,top,right-left,bottom-top,halo,.19*wash*smooth(t/.16)*(1-smooth((t-.52)/.48)));
+    } else if(kind===3) {
+      for(const c of group) {
+        const delay=.056*(Math.abs(c.x-o.x)+Math.abs(c.y-o.y));
+        const glow=pulse(.01+delay,.29+delay,.81+delay);
+        for(let i=-3;i<=3;i++) for(let j=-3;j<=3;j++) {
+          const mask=Math.abs(i)<2 && Math.abs(j)<3?.32:1;
+          dot(c.x+i*.122,c.y+j*.122,.027+.01*glow,red,.46*glow*mask*gain);
+        }
+      }
+    } else if(kind===4) {
+      rect(left,top,right-left,bottom-top,red,.056*wash*pulse(.02,.23,.69));
+    }
+    ctx.restore();
+
+    for(const c of cells) {
+      const active=c.cage===o.cage, sel=c===o;
+      const edge=active && kind===1?clamp(.84*gain*seam):0;
+      outline(c,sel?paper:ink,.78*(1-edge),.034);
+      if(edge>0) outline(c,red,edge,.034+.014*edge);
+      if(cages[c.cage][0]===c.i) label(c);
+      if(!active && !c.visible) continue;
+      const given=givens.has(c.i) && !sel;
+      type(c.v,c.x,c.y+.04,.603,sel?paper:given?ink:user,sel?smooth(t/.095):1,sel||given);
+    }
+    for(let i=1;i<9;i++) {
+      const major=i%3===0, weight=major?.063:.022;
+      stroke(i,0,i,9,major?ink:line,weight); stroke(0,i,9,i,major?ink:line,weight);
+    }
+    ctx.lineWidth=.066; ctx.strokeStyle=ink; ctx.strokeRect(.033,.033,8.934,8.934);
+    ctx.globalAlpha=1;
+  }
+  const media=matchMedia('(prefers-color-scheme: dark)');
+  const state={index:40,dark:media.matches,zoom:false,speed:1,loop:false,intensity:55};
+  const players=[];
+  let geo;
+  function refresh() {
+    geo=shape(state.index);
+    players.forEach(p=>p.refresh());
+  }
+  function save() {
+    window.openai?.setWidgetState?.({
+      modelContent:{somme:geo.sum,ligne:Math.floor(state.index/9)+1,colonne:state.index%9+1,chiffre:+solution[state.index],intensite:state.intensity},
+      privateContent:{...state}
+    })?.catch(()=>{});
+  }
+  function restore(saved) {
+    const s=saved?.privateContent;
+    if(!s || !cells[s.index] || !Number.isInteger(s.index)) return;
+    if(Number.isInteger(s.intensity) && s.intensity>=10 && s.intensity<=100) state.intensity=s.intensity;
+    Object.assign(state,{index:s.index,dark:!!s.dark,zoom:!!s.zoom,loop:!!s.loop,speed:[1,.5,.25].includes(s.speed)?s.speed:1});
+  }
+  // Une fenêtre de cinq cases garde toute la cage visible en mode zoom.
+  function viewport() {
+    const start=v=>Math.min(4,Math.max(0,Math.round(v-2.5)));
+    return state.zoom?{x:start((geo.left+geo.right)/2),y:start((geo.top+geo.bottom)/2),size:5}:{x:0,y:0,size:9};
+  }
+  restore(window.openai?.widgetState);
+  window.addEventListener('openai:set_globals',e=>{
+    if(e.detail?.globals?.widgetState){ restore(e.detail.globals.widgetState); refresh() }
+  });
+
+  function setup(section,kind) {
+    const name=section.dataset.variant;
+    section.append(template.content.cloneNode(true));
+    const find=selector=>section.querySelector(selector);
+    const studio=find('.studio'), canvas=find('canvas'), ctx=canvas.getContext('2d');
+    studio.setAttribute('aria-label',name);
+    const play=find('.play'), loop=find('.loop'), speed=find('.speed'), range=find('.timeline input');
+    const intensity=find('.strength input'), count=find('.strength .count');
+    const theme=find('.theme'), zoom=find('.zoom'), touch=find('.touch'), readout=find('.timeline span');
+    const settings={duration:[440,480,540,500,520][kind]};
+    const poster=[.31,.34,.54,.39,.43][kind];
+    let time=poster, playing=false, frame, last, timer, progressKey='';
+    const zoneButtons=examples.map((index,k)=>{
+      const b=document.createElement('button');
+      b.className='cursor-interaction'; b.innerHTML=cageIcon(shape(index))+['Duo','Coude','Trio','Quatuor'][k];
+      b.onclick=()=>{state.index=index; change()};
+      find('.zones').append(b);
+      return b;
+    });
+    function draw() {
+      if(section.hidden || !geo) return;
+      const size=Math.round(canvas.getBoundingClientRect().width*Math.min(devicePixelRatio||1,3));
+      if(!size) return;
+      if(canvas.width!==size) canvas.width=canvas.height=size;
+      const view=viewport(), factor=size/(view.size*1.08);
+      const margin=view.size*.04;
+      ctx.setTransform(factor,0,0,factor,factor*(margin-view.x),factor*(margin-view.y));
+      ctx.clearRect(view.x-margin,view.y-margin,view.size*1.08,view.size*1.08);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(view.x,view.y,view.size,view.size); ctx.clip();
+      paint(ctx,geo,kind,time,themes[+state.dark],state.intensity);
+      ctx.restore();
+      const duration=settings.duration, ms=Math.round(time*duration);
+      range.max=duration; range.value=ms;
+      range.style.setProperty('--progress',time*100+'%');
+      range.setAttribute('aria-valuetext',ms+' millisecondes sur '+duration);
+      readout.textContent=ms+' / '+duration+' ms';
+      const action=playing?'pause':time>=1?'replay':'play';
+      if(progressKey!==action) {
+        play.innerHTML=svg(icons[action])+({pause:'Pause',replay:'Rejouer',play:'Lire'})[action];
+        progressKey=action;
+      }
+    }
+    function stop() {
+      clearTimeout(timer); cancelAnimationFrame(frame); playing=false;
+    }
+    function step(now) {
+      if(section.hidden || document.hidden) {stop(); draw(); return}
+      time=Math.min(1,time+(now-last)*state.speed/settings.duration);
+      last=now;
+      if(time<1) frame=requestAnimationFrame(step);
+      else if(state.loop) timer=setTimeout(()=>start(0),560);
+      else playing=false;
+      draw();
+    }
+    function start(from=0) {
+      stop();
+      if(section.hidden || document.hidden) return;
+      time=from; playing=true; last=performance.now(); draw();
+      frame=requestAnimationFrame(step);
+    }
+    let paused=false;
+    function change() {
+      refresh(); save(); start();
+    }
+    function syncIntensity() {
+      intensity.value=state.intensity;
+      count.textContent=state.intensity+' %';
+    }
+    intensity.oninput=()=>{
+      state.intensity=intensity.valueAsNumber;
+      syncIntensity();
+      if(!paused || time===0 || time===1) time=poster;
+      stop(); draw();
+    };
+    intensity.onchange=()=>{
+      save();
+      if(!paused && !matchMedia('(prefers-reduced-motion: reduce)').matches) start();
+    };
+    function update() {
+      stop(); time=poster; paused=false;
+      syncIntensity();
+      studio.style.colorScheme=state.dark?'dark':'light';
+      zoneButtons.forEach((b,k)=>b.setAttribute('aria-pressed',String(cells[examples[k]].cage===geo.origin.cage)));
+      zoom.setAttribute('aria-pressed',String(state.zoom));
+      theme.innerHTML=svg(state.dark?icons.sun:icons.moon);
+      theme.setAttribute('aria-label',state.dark?'Thème clair':'Thème sombre');
+      loop.setAttribute('aria-pressed',String(state.loop));
+      speed.textContent=String(state.speed).replace('.',',')+'×';
+      speed.setAttribute('aria-label','Vitesse de lecture '+speed.textContent);
+      touch.setAttribute('aria-label','Cage de somme '+geo.sum+'. Rejouer depuis la ligne '+Math.ceil(geo.origin.y)+', colonne '+Math.ceil(geo.origin.x)+'. Flèches pour changer de case.');
+      draw();
+    }
+    zoom.innerHTML=svg('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/>',16)+'Zoom';
+    loop.innerHTML=svg(icons.loop,19);
+    play.onclick=()=>{
+      if(playing) {stop(); paused=time<1; draw()}
+      else {start(paused && time<1?time:0); paused=false}
+    };
+    range.oninput=()=>{stop(); paused=true; time=+range.value/settings.duration; draw()};
+    loop.onclick=()=>{
+      state.loop=!state.loop;
+      players.forEach(p=>p.syncLoop());
+      if(state.loop && !playing) start();
+      if(!state.loop && time===1) {stop(); draw()}
+      save();
+    };
+    speed.onclick=()=>{state.speed=state.speed===1?.5:state.speed===.5?.25:1; change()};
+    function restyle() {
+      const current=time, running=playing;
+      refresh(); save();
+      if(running) start();
+      else {time=current; draw()}
+    }
+    theme.onclick=()=>{state.dark=!state.dark; restyle()};
+    zoom.onclick=()=>{state.zoom=!state.zoom; restyle()};
+    touch.onclick=e=>{
+      if(e.detail) {
+        const box=touch.getBoundingClientRect(), view=viewport();
+        const coord=(v,w)=>Math.min(view.size-1,Math.floor(view.size*clamp(v/w)));
+        state.index=9*(view.y+coord(e.clientY-box.top,box.height))+view.x+coord(e.clientX-box.left,box.width);
+      }
+      change();
+    };
+    touch.onkeydown=e=>{
+      const deltas={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+      if(!deltas[e.key]) return;
+      e.preventDefault();
+      const [dx,dy]=deltas[e.key], bound=x=>Math.max(0,Math.min(8,x));
+      state.index=bound(state.index%9+dx)+9*bound(Math.floor(state.index/9)+dy);
+      refresh(); save();
+    };
+    new ResizeObserver(draw).observe(canvas);
+    new MutationObserver(update).observe(section,{attributeFilter:['hidden']});
+    if(globalThis.Tweak) {
+      const tweak=new Tweak({container:studio,onChange:draw});
+      tweak.addSlider(settings,'duration',{label:'Durée',min:300,max:2200,step:10,unit:'ms'});
+    }
+    return {refresh:update,draw,syncLoop:()=>loop.setAttribute('aria-pressed',String(state.loop))};
+  }
+  root.querySelectorAll('section[data-variant]').forEach((section,k)=>players.push(setup(section,k)));
+  refresh();
+  Promise.all(['SudokType','SudokDigits'].map(font=>document.fonts.load('24px '+font))).then(()=>players.forEach(p=>p.draw())).catch(()=>{});
+})();
+</script>
+<aside aria-label="Choix de l’animation">
+  <h1>Complétion d’une cage</h1>
+  <button aria-pressed="true"><span><b>Voile</b><small>Un fond rouge très pâle apparaît dans toute la cage et s’efface doucement.</small></span></button>
+  <button aria-pressed="false"><span><b>Couture</b><small>Seuls les pointillés de la cage se teintent de rouge.</small></span></button>
+  <button aria-pressed="false"><span><b>Diffusion</b><small>Une lueur part du dernier chiffre et glisse jusqu’au bord de la cage.</small></span></button>
+  <button aria-pressed="false"><span><b>Trame</b><small>Une matrice de 7 × 7 points apparaît en transparence derrière chaque chiffre.</small></span></button>
+  <button aria-pressed="false"><span><b>Signature</b><small>Le rouge se concentre sur la somme, qui s’estompe ensuite en gris.</small></span></button>
+  <p>Touche une case pour compléter sa cage. Active le zoom pour comparer les détails.</p>
+</aside>
+<script>
+  const panels=document.querySelectorAll('#netro-cage section');
+  const choices=document.querySelectorAll('aside button');
+  choices.forEach((button,k)=>{
+    button.onclick=()=>{
+      panels.forEach((p,i)=>{ p.hidden=i!==k; choices[i].setAttribute('aria-pressed',String(i===k)) });
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        requestAnimationFrame(()=>panels[k].querySelector('.touch').click());
+    };
+  });
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches) panels[0].querySelector('.loop').click();
+</script>
+</main>
+</html>

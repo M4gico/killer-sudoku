@@ -14,6 +14,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { useTheme } from '@/theme/useTheme';
 import { TabBar } from './TabBar';
+import { useSwallowClick } from './useSwallowClick';
 
 /** Appui : easeInOut. Aller de Jouer à Profil passe devant Classement, d'où un peu plus de temps. */
 const SLIDE = { easing: Easing.inOut(Easing.cubic) };
@@ -52,7 +53,7 @@ function TabPagerContent({ state, descriptors, actions, routeNames, preload }: P
   const grab = useSharedValue(0);
   const prev = useRef({ index, shown });
   const swiped = useRef(-1);           // page atteinte au doigt : elle est déjà en train de se caler
-  const released = useRef(0);          // heure du dernier doigt levé après un glissement
+  const swallowClick = useSwallowClick();
 
   // Les pages voisines doivent exister avant le premier geste. Seulement celles qui manquent : `preload` change à chaque
   // mise à jour de l'état, tout précharger ici tournerait en boucle.
@@ -70,16 +71,7 @@ function TabPagerContent({ state, descriptors, actions, routeNames, preload }: P
     pos.set(was.shown ? withTiming(index, { ...SLIDE, duration: slideMs(Math.abs(index - was.index)) }) : index);
   }, [index, shown, pos]);
 
-  const settle = (i: number) => { swiped.current = i; released.current = Date.now(); actions.navigate(routeNames[i]); };
-
-  // Web : glisser à la souris depuis un bouton se termine par un clic sur ce bouton, qu'il faut avaler.
-  // (Sur mobile, le geste annule l'appui tout seul.)
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const onClick = (e: MouseEvent) => { if (Date.now() - released.current < 80) { e.stopPropagation(); e.preventDefault(); } };
-    document.addEventListener('click', onClick, true);
-    return () => document.removeEventListener('click', onClick, true);
-  }, []);
+  const settle = (i: number) => { swiped.current = i; swallowClick(); actions.navigate(routeNames[i]); };
 
   const pan = usePanGesture({
     activeOffsetX: [-12, 12], failOffsetY: [-12, 12], maxPointers: 1,

@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudok · Chiffres identiques</title>
+<style>
+  body { margin:0; color-scheme:light dark; background:light-dark(#eeeeeb,#0c0c0d); display:grid; place-items:center; min-height:100svh }
+  main { width:min(820px,100%); box-sizing:border-box; padding:24px 12px; display:grid; grid-template-columns: minmax(0,440px) 1fr; gap:36px; align-items:center }
+  aside { font:15px SudokUI,system-ui,sans-serif; color:light-dark(#121212,#f1f1f1) }
+  aside h1 { font:700 24px SudokType,monospace; letter-spacing:-1px; margin:0 0 24px }
+
+  aside button { display:flex; text-align:left; gap:15px; color:inherit; border:0; width:100%; align-items:center; padding:12px; background:none; border-radius:16px; font:inherit; cursor:pointer }
+  aside button[aria-pressed=true] { background:light-dark(#121212,#f1f1f1); color:light-dark(#fafaf8,#161617) }
+  aside button:hover { box-shadow:inset 0 0 0 1px currentColor }
+
+  aside b { font:700 17px SudokType,monospace }
+  aside small { display:block; font-size:13px; line-height:1.45; opacity:.8; margin-top:3px }
+  aside p { font-size:13px; line-height:1.5; margin:22px 12px 0 }
+  @media(max-width:725px){
+    main { grid-template-columns:100%; width:min(460px,100%); gap:12px; padding:10px 6px }
+    aside { order:-1; display:flex; gap:2px }
+    aside :is(h1,small,p) {display:none}
+    aside button { flex:1; padding:12px 0; gap:2px; flex-direction:column; border-radius:12px }
+
+    aside b { font:600 14px SudokUI,system-ui }
+  }
+</style>
+<main>
+<!-- Previews -->
+<div id="netro-match" class="viz-carousel viz-dotted-background" aria-label="Chiffres identiques" data-previous-label="Précédente" data-next-label="Suivante">
+  <section data-variant="Pastilles"></section>
+  <section data-variant="Viseurs" hidden></section>
+  <section data-variant="Focus" hidden></section>
+</div>
+<style>
+  @font-face { font-family:SudokType; src:url('../assets/fonts/SudokMono-Bold.ttf') }
+  @font-face { font-family:SudokUI; src:url('../assets/fonts/SudokSans-Medium.ttf') }
+  @font-face { font-family:SudokDigits; font-weight:400; src:url('../assets/fonts/SudokChiffres-400.ttf') }
+  @font-face { font-family:SudokDigits; font-weight:500; src:url('../assets/fonts/SudokChiffres-500.ttf') }
+  @font-face { font-family:SudokDigits; font-weight:700; src:url('../assets/fonts/SudokChiffres-700.ttf') }
+  #netro-match { width:100%; min-width:0 }
+  #netro-match .studio {
+    --paper:light-dark(#fafaf8,#161617); --ink:light-dark(#121212,#f1f1f1);
+    --soft:light-dark(#ededea,#28282a); --red:light-dark(#d71921,#ee2a2f);
+    --quiet:light-dark(#62625c,#b9b9b4);
+    width:min(100%,434px); box-sizing:border-box; margin:0 auto; padding:14px clamp(10px,3%,18px) 15px;
+    background:var(--paper); color:var(--ink); font:14px SudokUI,system-ui,sans-serif;
+    border-radius:24px; box-shadow:0 0 0 1px light-dark(#0001,#fff2),0 6px 18px #0000000a;
+    --cell:light-dark(#fff,#131314); --number:light-dark(#55554f,#b9b9b4);
+    --fixed:light-dark(#121212,#fff); --muted:light-dark(#74746d,#8e8e89);
+    --peer:light-dark(#f3f3f0,#1b1b1c); --cage:light-dark(#ededea,#1a1a1b);
+    --same:light-dark(#dadad5,#333336); --line:light-dark(#121212,#ececec);
+    --thin:light-dark(#dcdcd7,#2d2d2e); --opacity:.48; --tint:16%;
+    container-type:inline-size;
+  }
+  #netro-match .studio * { box-sizing:border-box }
+  #netro-match .bar { display:flex; align-items:center; gap:6px }
+  #netro-match .logo { font:24px SudokType,monospace; letter-spacing:-1.6px; margin-right:auto }
+  #netro-match .logo::after { content:''; display:inline-block; width:7px; height:7px; margin-left:3px; border-radius:100%; background:var(--red) }
+  #netro-match .studio button {
+    appearance:none; padding:0; border:0; background:var(--soft); color:var(--ink);
+    display:flex; align-items:center; justify-content:center; font:inherit; border-radius:14px;
+    touch-action:manipulation; user-select:none; -webkit-tap-highlight-color:transparent;
+  }
+  #netro-match .switch { display:flex; background:var(--soft); padding:3px; border-radius:15px }
+  #netro-match .switch button { min-width:74px; padding:0 10px; height:36px; border-radius:12px; font-size:13px }
+  #netro-match .switch button[aria-pressed=true], #netro-match .notes[aria-pressed=true] { background:var(--ink); color:var(--paper) }
+  #netro-match .studio .theme { width:42px; height:42px; border-radius:50% }
+  #netro-match .board {
+    display:grid; grid-template:repeat(9,1fr)/repeat(9,1fr); position:relative;
+    aspect-ratio:1; margin:19px 3px 15px; width:calc(100% - 6px); overflow:hidden; background:var(--cell); outline:3px solid var(--line);
+  }
+  #netro-match .board .square {
+    height:100%; min-width:0; min-height:0; position:relative; border-radius:0;
+    --back:var(--cell); background:var(--back); color:var(--number); font:400 7.72cqw/1 SudokDigits,monospace;
+  }
+  #netro-match .square.fixed { color:var(--fixed); font-weight:500 }
+  #netro-match .square.peer { --back:var(--peer) }
+  #netro-match .square.related { --back:var(--cage) }
+  #netro-match .board .square.selected {
+    --back:color-mix(in srgb,var(--ink) 85%,var(--cage)); color:var(--cell)
+  }
+  #netro-match .square .value { display:grid; place-items:center; position:absolute; inset:0; padding-top:5%; font:inherit }
+  #netro-match .square .sum {
+    position:absolute; top:3%; left:4%; padding:0 3% 0 1%; color:var(--ink); background:var(--back);
+    font:600 2.8cqw/.96 SudokDigits,monospace; z-index:2;
+  }
+  #netro-match .square .sum.done { color:var(--muted) }
+  #netro-match .selected .sum, #netro-match .selected .sum.done { color:var(--cell) }
+  #netro-match .lines { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; fill:none }
+  #netro-match .lines path { vector-effect:non-scaling-stroke }
+  #netro-match .square:nth-child(3n+1) .sum { left:5% }
+  #netro-match .square:nth-child(n+28):nth-child(-n+36) .sum,
+  #netro-match .square:nth-child(n+55):nth-child(-n+63) .sum { top:5% }
+  #netro-match .board button:focus-visible { outline-offset:-4px; outline:2px solid var(--red) }
+  #netro-match .pencil { position:absolute; left:10%; right:10%; top:28%; bottom:6%; display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr); align-items:center; font:400 2.65cqw/1 SudokDigits,monospace }
+  #netro-match .pencil .hit { font-weight:700; color:var(--red) }
+
+  /* Les trois traitements ne concernent que les autres occurrences. */
+  #netro-match .board[data-look="Actuel"] .match { --back:var(--same) }
+  #netro-match .board:not([data-look="Actuel"]) .match .value { font-weight:700; color:var(--ink) }
+  #netro-match .board[data-look="Pastilles"] .match .value {
+    inset:calc(var(--inset,16%) + 5%) var(--inset,16%) calc(var(--inset,16%) - 5%); border-radius:50%; padding:0; color:var(--cell); background:var(--ink); font-size:6.25cqw
+  }
+  #netro-match .board[data-look="Viseurs"] .match { --back:color-mix(in srgb,var(--red) var(--tint),var(--cell)) }
+  #netro-match .board[data-look="Viseurs"] .match .value::before,
+  #netro-match .board[data-look="Viseurs"] .match .value::after {
+    content:''; position:absolute; left:16%; right:16%; height:16%;
+    border:solid var(--red); border-width:0 .62cqw;
+  }
+  #netro-match .board[data-look="Viseurs"] .match .value::before { top:17%; border-top-width:.62cqw }
+  #netro-match .board[data-look="Viseurs"] .match .value::after { bottom:14%; border-bottom-width:.62cqw }
+  #netro-match .board[data-look="Viseurs"] .match .value { padding-top:6%; font-size:6.85cqw }
+  #netro-match .board[data-look="Focus"].active .square:not(.match,.selected) .value { opacity:var(--opacity) }
+  #netro-match .board[data-look="Focus"] .match .value::after {
+    content:''; position:absolute; height:7%; background:var(--red); border-radius:9px; left:26%; right:26%; bottom:11%
+  }
+  #netro-match .bottom { min-height:40px; font-size:13px; gap:9px }
+  #netro-match .status { flex:1; display:flex; gap:9px; align-items:center }
+  #netro-match .status b { display:grid; place-items:center; font:19px SudokType,monospace; width:30px; height:30px; background:var(--ink); color:var(--paper) }
+  #netro-match .bottom .notes { gap:7px; padding:0 14px; height:40px; font-size:13px }
+  @media(pointer:coarse) {
+    #netro-match .switch button, #netro-match .studio .theme, #netro-match .bottom .notes { min-height:44px }
+    #netro-match .studio .theme { width:44px }
+  }
+  @container(max-width:325px) {
+    #netro-match .switch button { padding:0 7px; min-width:57px; font-size:12px }
+    #netro-match .studio .logo { font-size:21px }
+    #netro-match .status { font-size:12px }
+  }
+</style>
+<template id="netro-match-template">
+  <div class="studio" lang="fr">
+    <div class="bar">
+      <div class="logo">Sudok</div>
+      <div class="switch" role="group" aria-label="Comparer la surbrillance">
+        <button class="current cursor-interaction">Actuel</button>
+        <button class="proposal cursor-interaction"></button>
+      </div>
+      <button class="theme cursor-interaction" aria-label="Changer de thème"></button>
+    </div>
+    <div class="board" role="group" aria-label="Grille de sudoku"></div>
+    <div class="bar bottom">
+      <div class="status" aria-live="polite"></div>
+      <button class="notes cursor-interaction">
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4M4 16l4 4"/></svg>
+        Notes
+      </button>
+    </div>
+  </div>
+</template>
+<script>
+(() => {
+  const root=document.getElementById('netro-match');
+  const template=document.getElementById('netro-match-template');
+  const solution = '876951324325684791491237586534712869217869453689345172953428617142576938768193245';
+  const givens = new Set([0,3,13,14,15,16,17,21,25,29,30,33,34,37,39,41,43,46,47,50,51,55,59,63,64,65,66,67,77,80]);
+  const cages = [[7,8],[79,80],[16,17],[25,26,35],[0,9],[18,19,20],[10,11],[1,2],[76,77,78],[3,4,12],[33,34],[72,73],[5,6],[54,63,64],[36,45,46],[27,28],[55,56,57],[37,38,47],[21,29,30],[74,75],[65,66,67],[68,69],[61,70,71],[44,53,62],[31,39,40],[23,32],[14,15,24],[13,22],[42,43,52],[41,50],[51,60],[58,59],[48,49]];
+  const cells = Array.from(solution, (v,i) => ({
+    i, v, x:i%9+.5, y:Math.floor(i/9)+.5, cage:cages.findIndex(c=>c.includes(i)),
+    visible:givens.has(i) || [1,6,9,11,19,23,26,28,32,36,38,42,45,49,53,56,58,61,70,72,76,78].includes(i)
+  }));
+  const icons = {
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
+    moon:'<path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>',
+
+  };
+  function svg(content,w=18) {
+    return '<svg aria-hidden="true" width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+content+'</svg>';
+  }
+
+  const state={index:39,notes:false,dark:matchMedia('(prefers-color-scheme: dark)').matches};
+  const renderers=[];
+  const related=(a,b)=>a.x===b.x || a.y===b.y ||
+    (Math.floor(a.x/3)===Math.floor(b.x/3) && Math.floor(a.y/3)===Math.floor(b.y/3));
+  const occurrences=v=>cells.filter(c=>c.visible && c.v===v).length;
+  function restore(saved) {
+    const s=saved?.privateContent;
+    if(!s || !Number.isInteger(s.index) || !cells[s.index]) return;
+    Object.assign(state,{index:s.index,notes:!!s.notes,dark:!!s.dark});
+  }
+  function update(save=true) {
+    renderers.forEach(render=>render());
+    const c=cells[state.index];
+    if(save) window.openai?.setWidgetState?.({
+      modelContent:{chiffre:c.visible?+c.v:null,ligne:Math.ceil(c.y),colonne:Math.ceil(c.x),notes:state.notes},
+      privateContent:{...state}
+    })?.catch(()=>{});
+  }
+  restore(window.openai?.widgetState);
+  window.addEventListener('openai:set_globals',e=>{
+    if(e.detail?.globals?.widgetState){restore(e.detail.globals.widgetState); update(false)}
+  });
+
+  // Le tracé respecte les angles rentrants des cages, y compris au bord de la grille.
+  function edges(c) {
+    const x=(c.x-.5)*100,y=(c.y-.5)*100;
+    const same=(dx,dy)=>c.x+dx>0 && c.x+dx<9 && cells[c.i+dx+9*dy]?.cage===c.cage;
+    const rects=[];
+    for(const dir of [-1,1]) {
+      const start=(a,b)=>same(a,b)?(same(a+(!a?dir:0),b+(!b?dir:0))?-8:0):8;
+      if(!same(0,dir)) rects.push('M'+(x+start(-1,0))+' '+(y+50+dir*42)+'H'+(x+100-start(1,0)));
+      if(!same(dir,0)) rects.push('M'+(x+50+dir*42)+' '+(y+start(0,-1))+'V'+(y+100-start(0,1)));
+    }
+    return rects.join('');
+  }
+  const lines=Array.from({length:8},(_,k)=>{
+    const p=(k+1)*100, thick=(k+1)%3===0;
+    return '<path d="M'+p+' 0V900M0 '+p+'H900" stroke="var(--'+(thick?'line':'thin')+')" stroke-width="'+(thick?3:1)+'"/>';
+  }).join('');
+  const geometry=cells.map(edges);
+  const candidates=cells.map(c=>c.visible?[]:[1,2,3,4,5,6,7,8,9].filter(n=>
+    !cells.some(b=>b.visible && +b.v===n && (related(b,c)||b.cage===c.cage))));
+  function notesFor(i,selected) {
+    return '<span class="pencil">'+candidates[i].map(n=>'<span class="'+(n===selected?'hit':'')+
+      '" style="grid-area:'+Math.ceil(n/3)+'/'+((n-1)%3+1)+'">'+n+'</span>').join('')+'</span>';
+  }
+
+  function setup(section) {
+    section.append(template.content.cloneNode(true));
+    const find=selector=>section.querySelector(selector);
+    const studio=find('.studio'), board=find('.board'), name=section.dataset.variant;
+    const current=find('.current'), proposal=find('.proposal'), theme=find('.theme'), notes=find('.notes');
+    const status=find('.status');
+    let original=false;
+    studio.setAttribute('aria-label',name);
+    proposal.textContent=name;
+    const buttons=cells.map(c=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.onclick=()=>{state.index=c.i; update()};
+      button.onkeydown=e=>{
+        const dir={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[e.key];
+        if(!dir) return;
+        e.preventDefault();
+        const next=cells[c.i+dir];
+        if(!next || Math.abs(next.x-c.x)>1) return;
+        buttons[next.i].focus(); buttons[next.i].click();
+      };
+      const box=cages[c.cage];
+      const first=box[0]===c.i;
+      const sum=box.reduce((total,j)=>total+Number(solution[j]),0);
+      if(first) {
+        const label=document.createElement('span');
+        label.className='sum'+(box.every(j=>cells[j].visible)?' done':'');
+        label.textContent=sum;
+        button.append(label);
+      }
+      const value=document.createElement('span');
+      value.className='value';
+      if(c.visible) value.textContent=c.v;
+      button.append(value);
+      button.setAttribute('aria-label','Ligne '+Math.ceil(c.y)+', colonne '+Math.ceil(c.x)+
+        (c.visible?', chiffre '+c.v:', case vide')+', cage de somme '+sum);
+      board.append(button);
+      return button;
+    });
+    board.insertAdjacentHTML('beforeend','<svg aria-hidden="true" class="lines" viewBox="0 0 900 900">'+lines+
+      '<g stroke-width="1.55" stroke-linecap="round" stroke-dasharray="0 3.3"><path stroke="var(--line)"/><path stroke="var(--cell)"/></g></svg>');
+    const [normal,inverted]=board.querySelectorAll('g path');
+    function render() {
+      const active=cells[state.index];
+      const digit=active.visible?+active.v:0;
+      studio.style.colorScheme=state.dark?'dark':'light';
+      current.setAttribute('aria-pressed',String(original));
+      proposal.setAttribute('aria-pressed',String(!original));
+      notes.setAttribute('aria-pressed',String(state.notes));
+      theme.innerHTML=svg(state.dark?icons.sun:icons.moon,19);
+      theme.setAttribute('aria-label',state.dark?'Thème clair':'Thème sombre');
+      board.dataset.look=original?'Actuel':name;
+      board.classList.toggle('active',!!digit);
+      for(const c of cells) {
+        const b=buttons[c.i], sel=c===active;
+        const mark=sel?'selected':c.visible && +c.v===digit?'match':c.cage===active.cage?'related':related(c,active)?'peer':'';
+        b.className='square cursor-interaction '+mark+(givens.has(c.i)?' fixed':'');
+        b.setAttribute('aria-pressed',String(sel));
+        if(!c.visible) b.lastElementChild.innerHTML=state.notes?notesFor(c.i,digit):'';
+      }
+      normal.setAttribute('d',geometry.filter((_,i)=>i!==active.i).join(''));
+      inverted.setAttribute('d',geometry[active.i]);
+      status.innerHTML=digit?'<b>'+digit+'</b><span>'+occurrences(active.v)+' occurrences sur 9</span>':'Case vide';
+    }
+    current.onclick=()=>{original=true; render()};
+    proposal.onclick=()=>{original=false; render()};
+    theme.onclick=()=>{state.dark=!state.dark; update()};
+    notes.onclick=()=>{state.notes=!state.notes; update()};
+    if(globalThis.Tweak) {
+      const options={contrast:48,tint:16,diameter:68};
+      const tweak=new Tweak({container:studio,onChange:()=>{
+        studio.style.setProperty('--opacity',options.contrast/100);
+        studio.style.setProperty('--tint',options.tint+'%');
+        studio.style.setProperty('--inset',(100-options.diameter)/2+'%');
+      }});
+      if(name==='Pastilles') tweak.addSlider(options,'diameter',{label:'Diamètre',min:62,max:76,unit:'%'});
+      if(name==='Viseurs') tweak.addSlider(options,'tint',{label:'Teinte du fond',min:0,max:35,unit:'%'});
+      if(name==='Focus') tweak.addSlider(options,'contrast',{label:'Opacité des autres chiffres',min:25,max:85,unit:'%'});
+    }
+    renderers.push(render);
+  }
+  root.querySelectorAll('section[data-variant]').forEach(setup);
+  update(false);
+})();
+</script>
+<aside aria-label="Choix de la surbrillance">
+  <h1>Chiffres identiques</h1>
+  <button aria-pressed="true"><span><b>Pastilles</b><small>Un disque contrasté autour de chaque chiffre identique. La sélection conserve son carré.</small></span></button>
+  <button aria-pressed="false"><span><b>Viseurs</b><small>Quatre angles rouges encadrent les chiffres identiques sur un fond légèrement teinté.</small></span></button>
+  <button aria-pressed="false"><span><b>Focus</b><small>Les autres chiffres s’atténuent. Un trait rouge souligne chaque correspondance en gras.</small></span></button>
+  <p>Touche un chiffre, puis alterne entre le rendu actuel et la proposition pour comparer.</p>
+</aside>
+<script>
+  const panels=document.querySelectorAll('#netro-match section');
+  const choices=document.querySelectorAll('aside button');
+  choices.forEach((button,k)=>{
+    button.onclick=()=>{
+      panels.forEach((p,i)=>{ p.hidden=i!==k; choices[i].setAttribute('aria-pressed',String(i===k)) });
+      panels[k].querySelector('.proposal').click();
+    };
+  });
+</script>
+</main>
+</html>

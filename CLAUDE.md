@@ -35,10 +35,11 @@ l'historique git : `git show 3846a79:index.html`).
   (`src/games/killer/__fixtures__/`) ; si un test casse, c'est le code qu'il faut corriger, pas les fixtures.
   Les scripts qui les ont produites (`scripts/make-*-fixtures.mjs`) sont supprimés, eux aussi dans le commit 3846a79.
 - **Stockage** : garder les mêmes clés et formats (`killer-sudoku-save-v1`, `-best-v1`, `-opts-v1`, `-daily-v1`,
-  `-intro-v1`, `-player-v1`). Le jeton joueur va dans `expo-secure-store` sur mobile. Sur le web on utilise
+  `-intro-v1`, `-player-v1`). `-scores-v1` (temps classés à renvoyer) n'existait pas sur l'ancien site. Le jeton joueur va dans `expo-secure-store` sur mobile. Sur le web on utilise
   `localStorage`, pas `expo-sqlite` (il exige des en-têtes COOP/COEP que GitHub Pages ne sait pas envoyer).
 - **API** : `src/online/config.ts`. Le Worker filtre par `ALLOWED_ORIGIN` ; les apps natives n'envoient pas d'`Origin`
-  et passent, mais le web en local (`http://localhost:8081`) est refusé tant que cette origine n'y est pas ajoutée.
+  et passent. Le web en développement utilise l'API locale (`npm run api`, base de test dans `server/.wrangler/`), car la
+  production refuse `localhost`.
 - **Web** : `web.output` reste `"single"` (le mode `"server"` provoquait une erreur d'hydratation). Le sous-chemin
   GitHub Pages vient de la variable `EXPO_BASE_URL` (`app.config.ts`). Sous Git Bash, préfixer par `MSYS_NO_PATHCONV=1`.
 - **Textes** : en français, comme sur le site ; sur mobile on dit « touche » et « cet appareil », sur le web « clique » et
@@ -61,6 +62,8 @@ l'historique git : `git show 3846a79:index.html`).
 ```bash
 npm start            # serveur de dev (QR code pour Expo Go, touche w pour le web)
 npm run web          # version navigateur sur http://localhost:8081
+npm run api          # API locale (Worker + base de test) sur http://localhost:8787, pour le web en dev
+npm run api:seed     # faux joueurs et compte de test LE_GOATT dans la base locale
 npm run android      # émulateur Android (Android Studio)
 npm test             # Jest : non-régression générateur + indices (~1100 tests)
 npm run typecheck    # tsc --noEmit

@@ -48,8 +48,8 @@ Les réponses qui ont servi de cahier des charges :
    → **Points** retenu, avec la demande de **plus d'arrondi**.
 2. **Deux déclinaisons de Points** : *Galet* (gris froid, formes pleines) et *Pétale* (rose, plus doux).
    → **Galet** retenu, avec un rouge/rose **plus foncé et plus saturé**.
-3. **Accent** : rouge signal (façon Nothing) plutôt qu'un rose. **Palette** : l'accent seul, pas de
-   deuxième couleur.
+3. **Accent** : rouge signal (façon Nothing) plutôt qu'un rose. **Palette** : monochrome, avec le
+   rouge en accentuation.
 4. **Chiffres**, quatre polices testées : grotesque, matrice de points, carrée, chasse fixe.
    → **chasse fixe**.
 5. **Touches**, deux rendus testés : plates et en relief. → **plates**.
@@ -65,8 +65,8 @@ Calme, net, technique, jamais froid. Le rouge est rare, donc il veut dire quelqu
 
 ## 6. Les principes
 
-1. **Un seul accent.** Le rouge signal `#D71921` est la seule couleur. Tout le reste est un gris
-   (légèrement chaud en clair, neutre en sombre). Une deuxième couleur est un refus par défaut.
+1. **Monochrome, accentué de rouge.** La base est faite de gris (légèrement chauds en clair, neutres en
+   sombre), avec le rouge signal `#D71921` en accentuation. D'autres couleurs sont possibles.
 2. **Le rouge signale.** Il marque : une erreur, le point du titre et de l'onglet actif, le bouton « Jouer »
    du jour, les indices et le tutoriel (en teintes de rouge). Il ne décore pas.
 3. **Les chiffres sont l'image.** Chiffres, chrono, sommes de cage et titres en **chasse fixe** : ils
@@ -96,9 +96,11 @@ composants).
 | Chiffre saisi | `user` | `#55554f` | `#b9b9b4` |
 | Erreur | `err` / `errBg` | `#d71921` / `#fbdad8` | `#ff4a4a` / `#3d1614` |
 | Indice, tutoriel | `hint` / `hintStrong` | `#fbe4e4` / `#f4b4b6` | `#361b1d` / `#6a2428` |
+| Fenêtre d'information | `info` | `#1f55e0` | `#3568f5` |
+| Fenêtre d'avertissement | `warn` | `#f5b700` | `#ffc61a` |
 
 En sombre, le rouge est un peu plus clair (`#ee2a2f`) pour garder le même éclat sur le noir.
-Les indices utilisent des roses issus du rouge pour préserver l'accent unique.
+Les indices utilisent des roses issus du rouge.
 
 ## 8. Typographie
 
@@ -138,11 +140,18 @@ polices de secours de l'appareil.
 - **Pavé numérique** : touches plates, chiffres en encre et en chasse fixe. Pas de couleur.
 - **Grille du jour** : carte noire pleine avec une pastille rouge « Jouer » ou « Reprendre ». Pas de halo
   animé : le contraste suffit.
-- Le bouton principal utilise l'encre pleine. Un seul par écran.
-- **Indices et tutoriel** : zones et animations en rose / rouge, jamais une autre teinte.
+- **Compte à rebours** (`NextDaily`) : toujours visible sur la carte du jour. Une ligne en bas tant que la grille est à
+  jouer ; une fois finie, il devient le grand chiffre de la carte. Pas de rouge : attendre n'est pas une alerte.
+- Le bouton principal utilise l'encre pleine (dans une fenêtre, la couleur du niveau). Un seul par écran.
+- **Indices et tutoriel** : zones et animations en rose / rouge.
 - **Feuilles du bas** : niveaux, menu de partie, indice, notes de cage, réglages, compte. Elles montent depuis
   le bas, à portée du pouce. L'indice ne cache pas la grille.
-- **Fenêtres centrées** : réservées au pseudo et aux confirmations.
+  Pas de croix : on touche à côté ou on glisse la feuille vers le bas.
+- **Fenêtres centrées** : réservées au pseudo et aux confirmations. Style **Couture** : un rang de points ronds à
+  l'intérieur du bord, comme un écusson brodé, et pas d'emoji. La couture et le bouton principal prennent la couleur
+  du niveau : **info** bleu (accueil, pseudo, grille du jour), **avertissement** jaune (quitter la grille du jour),
+  **danger** rouge (recommencer, abandonner, supprimer le compte). Le titre et le bouton disent toujours l'action :
+  la couleur ne porte jamais seule le sens.
 - **Emplacement réservé** : une fonction prévue mais absente s'affiche en gris avec « Bientôt » (`Soon`),
   jamais avec un faux chiffre.
 
@@ -164,8 +173,11 @@ Les onglets sont côte à côte et glissent à l'horizontale. Un appui dans la b
 (340 ms pour un onglet, 420 ms pour deux). Au doigt, la page suit le geste, puis se cale en gardant son élan,
 sans rebond ; une seule page par geste, et les bords résistent. Le point rouge glisse avec les pages.
 
-Une ligne, une colonne ou une cage juste déclenche une onde depuis la dernière saisie.
-Un bloc terminé pulse du centre vers les coins et prend la priorité aux intersections.
+Une cage juste déclenche **Couture**. Ses pointillés prennent le rouge signal puis retrouvent leur
+couleur en 480 ms, avec l’intensité de 60 % retenue dans [la maquette des cages](maquettes/cages.html).
+Une ligne, une colonne ou un bloc terminé déclenche **Onde**. Une trame de 7 × 7 points rouges par
+case se propage depuis la dernière saisie en 780 ms. Les zones terminées ensemble partagent une
+seule onde, qui peut accompagner Couture. Les points sont atténués au centre pour laisser lire le chiffre.
 La victoire garde sa vague sur toute la grille. Une erreur éclaire la case en rouge pâle.
 Le mode de réduction des animations désactive ces effets, les fondus de sélection et le glissement des onglets (le geste reste possible).
 
@@ -174,7 +186,7 @@ clignote et les textes glissent. Rien ne bouge en continu pour décorer.
 
 ## 12. Apparence
 
-- **Thème** : Auto (par défaut, suit le réglage clair / sombre de l'appareil), Clair ou Sombre. Choix
+- **Thème** : Clair (par défaut), Sombre ou Auto (suit le réglage clair / sombre de l'appareil). Choix
   dans Réglages › Thème. Les deux thèmes doivent tenir seuls : aucun n'est une version au rabais de
   l'autre.
 
@@ -189,7 +201,7 @@ clignote et les textes glissent. Rien ne bouge en continu pour décorer.
 
 À éviter :
 
-- Une deuxième couleur d'accent, un dégradé, une ombre marquée, un relief sur les touches.
+- Un dégradé, une ombre marquée, un relief sur les touches.
 - Arrondir la grille, ses cases ou la case sélectionnée.
 - Une police ou une image chargée depuis Internet (l'embarquer dans l'app si besoin).
 - Rendre la trame plus visible : elle est une matière, pas un motif.

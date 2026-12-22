@@ -159,13 +159,14 @@ export function CageNotes({ onClose }: { onClose?: () => void }) {
   const k = sel >= 0 && cageOf ? cageOf[sel] : -1;
   const cg = k >= 0 && G ? G.cages[k] : null;
   const stored = (k >= 0 && G?.cageNotes?.[k]) || '';
-  // le bloc suit la cage sélectionnée ; pendant la frappe, le texte tapé reste tel quel (brouillon)
-  const [draft, setDraft] = useState<string | null>(null);
+  // le bloc suit la cage sélectionnée ; pendant la frappe, le texte tapé reste tel quel (brouillon). Le brouillon retient
+  // sa cage : sur tablette, toucher une autre case ne ferme pas le clavier, et la frappe continue dans l'autre note.
+  const [draft, setDraft] = useState<{ k: number; text: string } | null>(null);
   const focused = draft !== null;
-  const text = focused ? draft : stored;
+  const text = draft?.k === k ? draft.text : stored;
   const finished = !!G?.finished;
   const canDel = k >= 0 && !!G && !finished && !!text;
-  const del = () => { if (focused) setDraft(''); setCageNote(k, ''); };
+  const del = () => { if (focused) setDraft({ k, text: '' }); setCageNote(k, ''); };
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 24 }}>
@@ -181,8 +182,8 @@ export function CageNotes({ onClose }: { onClose?: () => void }) {
       </T>
       <TextInput
         value={text}
-        onChangeText={v => { setDraft(v); setCageNote(k, v); }}
-        onFocus={() => setDraft(stored)} onBlur={() => setDraft(null)}
+        onChangeText={v => { setDraft({ k, text: v }); setCageNote(k, v); }}
+        onFocus={() => setDraft({ k, text: stored })} onBlur={() => setDraft(null)}
         editable={!!cg && !finished} accessibilityLabel="Notes de la cage"
         multiline maxLength={500} spellCheck={false} autoCorrect={false}
         style={{
