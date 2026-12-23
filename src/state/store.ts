@@ -29,9 +29,9 @@ export type Severity = 'info' | 'warn' | 'danger';
 export interface ConfirmOpts { level?: Severity; title?: string; text?: string | string[]; ok?: string; cancel?: string; focusCancel?: boolean }
 export interface BoardRow { cls: string; rk: string | number; name: string; time: string; extra?: string }
 export type BoardTab = 'daily' | Level;
-/** Fenêtres et feuilles : une seule ouverte à la fois. 'end' = écran de fin de partie ; 'levels', 'menu', 'notes',
+/** Fenêtres et feuilles : une seule ouverte à la fois. 'end' = écran de fin de partie ; 'levels', 'menu',
  *  'settings' et 'account' sont des feuilles qui montent du bas de l'écran ; 'selection' s'ouvre dans l'écran de partie. */
-export type ModalName = 'end' | 'levels' | 'menu' | 'notes' | 'settings' | 'account' | 'selection' | 'name' | 'confirm';
+export type ModalName = 'end' | 'levels' | 'menu' | 'settings' | 'account' | 'selection' | 'name' | 'confirm';
 /** Ce qu'affiche l'écran de fin de partie. */
 export interface EndInfo {
   kind: 'won' | 'lost'; daily: boolean; level: Level; seconds: number; best: string; record: boolean;
@@ -40,7 +40,7 @@ export interface EndInfo {
   note: string;                                // précision éventuelle (envoi du temps, erreur réseau…)
 }
 /** Résumé de la grille du jour, tiré du classement du jour. */
-export interface DailyInfoPublic { date: string; level: Level; finished: number; bestMs: number | null }
+export interface DailyInfoPublic { date: string; level: Level }
 
 /** Dates courtes écrites à la main : même rendu sur web, Android et iOS, sans dépendre d'Intl. */
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -61,6 +61,7 @@ export interface State {
   parked: Game | null;        // partie libre mise de côté pendant la grille du jour (sa sauvegarde reste dans K_SAVE)
   sel: number;
   notesMode: boolean;
+  noteOpen: boolean;          // bloc-notes de cage déplié (téléphone)
   generating: boolean;
   genText: string;
   uiLevel: Level;             // niveau de la grille affichée ou en cours de génération
@@ -110,7 +111,7 @@ function unsentDaily(): Game | null {
 const FIRST_VISIT = kvGet(K_INTRO, null) == null && kvGet(K_SAVE, null) == null && secretGet(K_PLAYER, null) == null;
 
 export const useStore = create<State>()(() => ({
-  G: null, parked: null, sel: -1, notesMode: false, generating: false, genText: '', uiLevel: 'easy',
+  G: null, parked: null, sel: -1, notesMode: false, noteOpen: false, generating: false, genText: '', uiLevel: 'easy',
   H: null,
   opts: loadOptions(),
   modal: null,
@@ -346,6 +347,17 @@ export function setCageNote(k: number, txt: string) {
   if (txt.trim()) G.cageNotes[k] = txt; else delete G.cageNotes[k];
   set({ G });
   save();
+}
+/** Longueur maximale d'une note de cage. */
+export const NOTE_MAX = 500;
+export const openNote = () => set({ noteOpen: true });
+export const closeNote = () => { if (get().noteOpen) set({ noteOpen: false }); };
+/** Touche du bloc-notes, pour la cage de la case choisie ; null : efface le dernier caractère. */
+export function typeNote(ch: string | null) {
+  const { G, sel } = get();
+  if (!G || sel < 0) return;
+  const k = cageOfIn(G)(sel), txt = G.cageNotes?.[k] || '';
+  setCageNote(k, ch === null ? Array.from(txt).slice(0, -1).join('') : (txt + ch).slice(0, NOTE_MAX));
 }
 
 /* ---------- indices ---------- */
@@ -826,20 +838,20 @@ export async function loadBoard(tab: BoardTab | null, silent?: boolean) {
     const player = get().player;
     const mine = (n: string) => player && n.toLowerCase() === player.name.toLowerCase() ? ' me' : '';
     const top = (k: number) => k <= 3 ? ' top' : '';
+    const players = (n: number) => `${n} joueur${n > 1 ? 's' : ''}`;
     let rows: BoardRow[], sub: string;
     if (want === 'daily') {
       const r = await api<{ date: string; level: Level; entries: { name: string; status: string; timeMs: number; mistakes: number }[] }>('/daily');
-      const [, m, d] = r.date.split('-');
       const won = r.entries.filter(e => e.status === 'won');
-      set({ dailyInfo: { date: r.date, level: r.level, finished: won.length, bestMs: won.length ? won[0].timeMs : null } });
-      sub = `${LEVEL_NAMES[r.level]} · ${+d} ${MONTHS[+m - 1]} · ${won.length} joueur${won.length > 1 ? 's' : ''}`;
+      set({ dailyInfo: { date: r.date, level: r.level } });
+      sub = players(won.length);
       let k = 0;
       rows = r.entries.map(e => e.status === 'won'
         ? { cls: (top(++k) + mine(e.name)).trim(), rk: k, name: e.name, time: fmtMs(e.timeMs), extra: e.mistakes ? e.mistakes + ' err.' : '' }
         : { cls: 'lost' + mine(e.name), rk: '—', name: e.name, time: 'perdue' });
     } else {
       const r = await api<{ entries: { name: string; timeMs: number; games: number }[] }>('/leaderboard?level=' + want);
-      sub = 'Meilleurs temps · ' + LEVEL_NAMES[want];
+      sub = players(r.entries.length);
       rows = r.entries.map((e, i) => ({ cls: (top(i + 1) + mine(e.name)).trim(), rk: i + 1, name: e.name, time: fmtMs(e.timeMs), extra: e.games > 1 ? e.games + ' parties' : '1 partie' }));
     }
     if (want !== get().board.tab || seq !== boardSeq) return;   // onglet changé ou chargement plus récent entre-temps
@@ -862,7 +874,7 @@ export function dailyState(s: Pick<State, 'player' | 'me' | 'meErr' | 'G' | 'uns
   const d = s.player && s.me && s.me.daily;
   const live = s.G && s.G.daily && !s.G.finished ? s.G : null;
   const out = (state: 'join' | 'loading' | 'todo' | 'playing' | 'started' | 'unsent' | 'won' | 'lost') =>
-    ({ state, level: d ? d.level : live ? live.level : null, timeMs: (d && d.timeMs) || 0, msg: s.meErr || 'Chargement…' });
+    ({ state, level: d ? d.level : live ? live.level : null, msg: s.meErr || 'Chargement…' });
   if (!s.player) return out('join');
   if (live && (!s.me || live.daily!.date === s.me.date)) return out('playing');   // en mémoire : jouable même sans réseau
   if (!d) return out('loading');

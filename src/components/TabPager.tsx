@@ -1,116 +1,81 @@
-// Onglets côte à côte : les pages glissent à l'horizontale, par un appui dans la barre du bas ou en suivant le doigt.
-// Navigateur Expo Router maison (routes, URL et bouton retour habituels) : le fondu de `Tabs` ne sait pas suivre un geste.
+// Onglets : un appui dans la barre du bas change de page, avec un court glissé et un fondu. Aucun geste du doigt.
+// Navigateur Expo Router maison (routes, URL et bouton retour habituels) : les pages sont superposées, seules la page
+// quittée et celle qui arrive bougent.
 import {
   createBaseTabProps, createStandardRouterNavigator, TabRouter, unstable_useReconcileTabHistory, useIsFocused,
   type NavigatorContentProps
 } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Platform, useWindowDimensions, View, type ViewStyle } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, {
-  cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue
-} from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
-import { useTheme } from '@/theme/useTheme';
-import { TabBar } from './TabBar';
-import { useSwallowClick } from './useSwallowClick';
-
-/** Appui : easeInOut. Aller de Jouer à Profil passe devant Classement, d'où un peu plus de temps. */
-const SLIDE = { easing: Easing.inOut(Easing.cubic) };
-const slideMs = (pages: number) => 260 + 80 * pages;
-/** Doigt levé : la page finit sa course en gardant la vitesse du geste, sans rebond. */
-const SNAP = { stiffness: 380, damping: 39, mass: 1, overshootClamping: true };
-/** Un geste vif change de page même s'il est court : on vise la position qu'il aurait atteinte après ce délai (s). */
-const FLING = 0.18;
-/** Au-delà de la première et de la dernière page, la page résiste. */
-const EDGE = 0.25;
+import { COL } from '@/theme/useTheme';
+import { glide, PAGE, PAGE_SHIFT, pageOpacity } from './slide';
+import { TabBar, TABS } from './TabBar';
+import { Backdrop, InTab } from './ui';
 
 type Props = NavigatorContentProps<{ title?: string }, Record<string, never>, object, ReturnType<typeof createBaseTabProps>>;
 
-function Page({ i, n, pos, focused, children }: { i: number; n: number; pos: SharedValue<number>; focused: boolean; children: React.ReactNode }) {
-  // Web : une page hors de l'écran ne doit pas recevoir le focus du clavier (le navigateur ferait défiler jusqu'à elle).
-  const hide = useAnimatedStyle(() => (
-    Platform.OS === 'web' ? { visibility: Math.abs(pos.get() - i) < 1 ? 'visible' : 'hidden' } as ViewStyle : {}
-  ));
+function Page({ i, index, live, children }: { i: number; index: number; live: boolean; children: ReactNode }) {
+  const focused = i === index;
+  const { width } = useWindowDimensions();
+  const shift = Math.min(width, COL) * PAGE_SHIFT;
+  const at = useSharedValue(focused ? 0 : 1);   // 0 : affichée ; 1 : partie à droite ; -1 : partie à gauche
+  const prev = useRef({ index, live });
+  useEffect(() => {
+    const was = prev.current;
+    prev.current = { index, live };
+    if (was.index === index) return;
+    // retour de partie vers un autre onglet : l'écran de partie s'en va déjà, pas de second mouvement dessous
+    if (!was.live) { at.set(focused ? 0 : 1); return; }
+    const dir = Math.sign(index - was.index);
+    if (focused) {
+      if (Math.abs(at.get()) > 0.99) at.set(dir);   // cachée : elle arrive du côté de son onglet ; sinon elle repart d'où elle est
+      at.set(glide(0, PAGE, 1));
+    } else if (i === was.index) at.set(glide(-dir, PAGE, 1));
+    // les autres ne bougent pas : de Jouer à Profil, Classement ne se montre pas
+  }, [i, index, live, focused, at]);
+  const move = useAnimatedStyle(() => {
+    const x = at.get(), opacity = pageOpacity(x);
+    return {
+      opacity, transform: [{ translateX: x * shift }],
+      // Web : une page cachée ne doit pas recevoir le focus du clavier.
+      ...(Platform.OS === 'web' ? { visibility: opacity > 0 || focused ? 'visible' : 'hidden' } as ViewStyle : null)
+    };
+  });
   return (
-    <Animated.View accessibilityElementsHidden={!focused} importantForAccessibility={focused ? 'auto' : 'no-hide-descendants'}
-      style={[{ position: 'absolute', top: 0, bottom: 0, left: `${100 * i / n}%`, width: `${100 / n}%` }, hide]}>
-      {children}
-    </Animated.View>
+    <InTab.Provider value={true}>
+      {/* needsOffscreenAlphaCompositing : Android efface la page d'un bloc, sans laisser voir les cartes à travers les textes. */}
+      <Animated.View accessibilityElementsHidden={!focused} importantForAccessibility={focused ? 'auto' : 'no-hide-descendants'} needsOffscreenAlphaCompositing
+        style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', pointerEvents: focused ? 'auto' : 'none' }, move]}>
+        {children}
+      </Animated.View>
+    </InTab.Provider>
   );
 }
 
-function TabPagerContent({ state, descriptors, actions, routeNames, preload }: Props) {
+function TabPagerContent({ state, descriptors, actions, preload }: Props) {
   unstable_useReconcileTabHistory();
-  const t = useTheme();
-  const { width } = useWindowDimensions();
-  const shown = useIsFocused();   // faux pendant une partie, qui recouvre les onglets
-  const index = routeNames.indexOf(state.routes[state.index].name), last = routeNames.length - 1;
+  const live = useIsFocused();   // faux pendant une partie, qui recouvre les onglets
+  const current = state.routes[state.index].name, index = TABS.findIndex(x => x.name === current);
 
-  const pos = useSharedValue(index);   // page affichée, avec décimales pendant le glissement
-  const from = useSharedValue(0);      // position et décalage du doigt à la prise du geste
-  const grab = useSharedValue(0);
-  const prev = useRef({ index, shown });
-  const swiped = useRef(-1);           // page atteinte au doigt : elle est déjà en train de se caler
-  const swallowClick = useSwallowClick();
-
-  // Les pages voisines doivent exister avant le premier geste. Seulement celles qui manquent : `preload` change à chaque
+  // Les pages voisines doivent exister avant le premier changement. Seulement celles qui manquent : `preload` change à chaque
   // mise à jour de l'état, tout précharger ici tournerait en boucle.
   useEffect(() => {
-    routeNames.forEach(n => { if (!state.routes.some(r => r.name === n)) preload(n); });
-  }, [routeNames, state.routes, preload]);
+    TABS.forEach(x => { if (!state.routes.some(r => r.name === x.name)) preload(x.name); });
+  }, [state.routes, preload]);
 
-  useEffect(() => {
-    const was = prev.current, bySwipe = swiped.current === index;
-    prev.current = { index, shown };
-    if (was.index === index) return;
-    swiped.current = -1;
-    if (bySwipe) return;
-    // retour de partie vers un autre onglet : l'écran de partie s'en va déjà, pas de second mouvement dessous
-    pos.set(was.shown ? withTiming(index, { ...SLIDE, duration: slideMs(Math.abs(index - was.index)) }) : index);
-  }, [index, shown, pos]);
-
-  const settle = (i: number) => { swiped.current = i; swallowClick(); actions.navigate(routeNames[i]); };
-
-  const pan = usePanGesture({
-    activeOffsetX: [-12, 12], failOffsetY: [-12, 12], maxPointers: 1,
-    onActivate: e => {
-      'worklet';
-      cancelAnimation(pos);
-      from.set(pos.get());
-      grab.set(e.translationX);
-    },
-    onUpdate: e => {
-      'worklet';
-      const p = from.get() - (e.translationX - grab.get()) / width;
-      pos.set(p < 0 ? p * EDGE : p > last ? last + (p - last) * EDGE : p);
-    },
-    onDeactivate: e => {
-      'worklet';
-      const v = e.canceled ? 0 : -e.velocityX / width, base = Math.round(from.get());
-      const to = Math.max(0, base - 1, Math.min(last, base + 1, Math.round(pos.get() + v * FLING)));
-      pos.set(withSpring(to, { ...SNAP, velocity: v }));
-      scheduleOnRN(settle, to);
-    }
-  });
-
-  const row = useAnimatedStyle(() => ({ transform: [{ translateX: -pos.get() * width }] }));
   return (
-    <View style={{ flex: 1, backgroundColor: t.c.bg }}>
-      {/* Le geste est posé sur le cadre, qui ne bouge pas : la rangée, une fois décalée, n'est plus sous le doigt. */}
-      <GestureDetector gesture={pan}>
-        <View style={{ flex: 1, overflow: 'hidden' }}>
-          <Animated.View style={[{ flex: 1, width: `${100 * routeNames.length}%` }, row]}>
-            {routeNames.map((name, i) => {
-              const r = state.routes.find(x => x.name === name);
-              return r ? <Page key={name} i={i} n={routeNames.length} pos={pos} focused={i === index}>{descriptors[r.key].render()}</Page> : null;
-            })}
-          </Animated.View>
-        </View>
-      </GestureDetector>
-      <TabBar names={routeNames} index={index} pos={pos} onPress={actions.navigate} />
-    </View>
+    // Le fond est ici et non dans les pages : il ne bouge pas, et les pages superposées restent transparentes.
+    <Backdrop>
+      <View style={{ flex: 1, width: '100%', overflow: 'hidden' }}>
+        {TABS.map((x, i) => {
+          const r = state.routes.find(y => y.name === x.name);
+          return r ? <Page key={x.name} i={i} index={index} live={live}>{descriptors[r.key].render()}</Page> : null;
+        })}
+      </View>
+      <TabBar index={index} live={live} onPress={actions.navigate} />
+    </Backdrop>
   );
 }
 

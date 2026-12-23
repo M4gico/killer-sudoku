@@ -67,7 +67,7 @@ Calme, net, technique, jamais froid. Le rouge est rare, donc il veut dire quelqu
 
 1. **Monochrome, accentué de rouge.** La base est faite de gris (légèrement chauds en clair, neutres en
    sombre), avec le rouge signal `#D71921` en accentuation. D'autres couleurs sont possibles.
-2. **Le rouge signale.** Il marque : une erreur, le point du titre et de l'onglet actif, le bouton « Jouer »
+2. **Le rouge signale.** Il marque : une erreur, le point du titre, le bouton « Jouer »
    du jour, les indices et le tutoriel (en teintes de rouge). Il ne décore pas.
 3. **Les chiffres sont l'image.** Chiffres, chrono, sommes de cage et titres en **chasse fixe** : ils
    s'alignent comme sur un instrument de mesure.
@@ -93,7 +93,8 @@ composants).
 | **Accent rouge** | `accent` | **`#d71921`** | **`#ee2a2f`** |
 | Case | `cellbg` | `#ffffff` | `#131314` |
 | Case sélectionnée | `sel` | `#121212` (noir) | `#f1f1f1` (blanc) |
-| Chiffre saisi | `user` | `#55554f` | `#b9b9b4` |
+| Chiffre saisi | `user` | `#121212` | `#ffffff` |
+| Chiffre de départ, notes de case | `given` | `#55554f` | `#b9b9b4` |
 | Erreur | `err` / `errBg` | `#d71921` / `#fbdad8` | `#ff4a4a` / `#3d1614` |
 | Indice, tutoriel | `hint` / `hintStrong` | `#fbe4e4` / `#f4b4b6` | `#361b1d` / `#6a2428` |
 | Fenêtre d'information | `info` | `#1f55e0` | `#3568f5` |
@@ -110,7 +111,7 @@ Les indices utilisent des roses issus du rouge.
 - **Petits titres de carte** (CLASSEMENT, etc.) : chasse fixe, espacement `.12em`.
 - **Titre du jeu** : capitales, espacement `.14em`, suivi d'un **point rouge** de 8 px (le clin d'œil
   Nothing).
-- Les notes utilisent la graisse 400, les chiffres saisis 400, les chiffres donnés 500,
+- Les notes utilisent la graisse 400, les chiffres donnés 400, les chiffres saisis 500,
   les sommes et les touches 600, le chrono 700. Les chiffres font 70 % de la case et y sont centrés.
 
 Android, iOS et le web chargent les [mêmes fichiers locaux](assets/fonts/README.md) au démarrage
@@ -137,14 +138,25 @@ polices de secours de l'appareil.
 
 - **Case sélectionnée** : carré noir (blanc en sombre) avec 15 % de transparence, chiffre et somme en couleur de case,
   notes à 70 %. Une erreur reste rouge même sélectionnée.
+- **Surbrillance** — le rouge du thème teinte les autres occurrences du chiffre à 30 % et la ligne
+  et la colonne à 6 %. La sélection ne colore ni le reste du bloc ni le reste de la cage.
 - **Pavé numérique** : touches plates, chiffres en encre et en chasse fixe. Pas de couleur.
-- **Grille du jour** : carte noire pleine avec une pastille rouge « Jouer » ou « Reprendre ». Pas de halo
-  animé : le contraste suffit.
-- **Compte à rebours** (`NextDaily`) : toujours visible sur la carte du jour. Une ligne en bas tant que la grille est à
-  jouer ; une fois finie, il devient le grand chiffre de la carte. Pas de rouge : attendre n'est pas une alerte.
+- **Grille du jour — Matrice**. À droite, les points rouges dessinent le jour du mois sur deux chiffres.
+  À gauche, la carte inversée présente le niveau et la pastille rouge « Jouer » ou « Reprendre ».
+  Une fois la partie finie, la carte reprend le fond des autres cartes et affiche « Terminée »,
+  sans préciser le résultat ni le temps réalisé.
+- **Compte à rebours** (`NextDaily`). Le petit chronomètre sous le titre indique le temps restant avant
+  la prochaine grille, y compris après la partie.
 - Le bouton principal utilise l'encre pleine (dans une fenêtre, la couleur du niveau). Un seul par écran.
 - **Indices et tutoriel** : zones et animations en rose / rouge.
-- **Feuilles du bas** : niveaux, menu de partie, indice, notes de cage, réglages, compte. Elles montent depuis
+- **Notes de cage** (`NotesDrawer`) : un tiroir toujours visible tout en bas de la partie, au contour rouge léger (`hintStrong`),
+  qui montre la note de la cage choisie. On le touche ou on le tire pour écrire : il monte par-dessus l'interface, qui ne bouge pas, et s'arrête au niveau
+  des outils (Annuler, Effacer…). Il a son propre pavé, chiffres et opérations, aligné sur celui du jeu ; le clavier du
+  téléphone ne s'ouvre pas. Pas de voile : toucher ailleurs le ferme **et** fait l'action visée
+  (choisir une case, poser un chiffre). On peut aussi le glisser vers le bas.
+- **Espaces de la partie** : la barre du haut est collée sous la barre système, puis 22 px entre toutes les sections.
+  La place en trop agrandit les notes ; sur un petit écran, cet espace se réduit avant la grille.
+- **Feuilles du bas** : niveaux, menu de partie, indice, réglages, compte. Elles montent depuis
   le bas, à portée du pouce. L'indice ne cache pas la grille.
   Pas de croix : on touche à côté ou on glisse la feuille vers le bas.
 - **Fenêtres centrées** : réservées au pseudo et aux confirmations. Style **Couture** : un rang de points ronds à
@@ -158,8 +170,11 @@ polices de secours de l'appareil.
 ### Écrans et navigation
 
 - **Rien ne défile** : chaque écran a des zones fixes et des espaces qui s'étirent. Le défilement n'est qu'un
-  secours pour les très petits écrans. Le classement montre le top 10, plus ta ligne épinglée.
+  secours pour les très petits écrans. Le classement montre le top 10, et toujours ta ligne
+  épinglée dessous (rang, temps, pourcentage), même si tu es dans le top 10.
 - **Trois onglets** : Jouer, Classement, Profil. La partie est en plein écran, sans onglets.
+  La barre est une **capsule** posée sur le fond, alignée sur les cartes. Une pastille d'encre pleine recouvre l'icône et
+  le libellé de l'onglet affiché, comme dans le choix du classement (même composant, `SegTabs`).
 - **Retour Android** : ferme la feuille ouverte, sinon quitte la partie (gardée) vers l'accueil.
 - **Grand écran** : les mêmes écrans dans une colonne de 480 px ; à partir de 920 px, l'indice et les notes de
   cage s'affichent à droite de la grille.
@@ -169,9 +184,13 @@ polices de secours de l'appareil.
 La sélection répond dès le toucher. Elle apparaît directement, sans fondu.
 En build debug, Réglages › Apparence de la grille permet d'essayer d'autres valeurs ; celles retenues sont
 dans [src/theme/selection.ts](src/theme/selection.ts).
-Les onglets sont côte à côte et glissent à l'horizontale. Un appui dans la barre suit une courbe easeInOut
-(340 ms pour un onglet, 420 ms pour deux). Au doigt, la page suit le geste, puis se cale en gardant son élan,
-sans rebond ; une seule page par geste, et les bords résistent. Le point rouge glisse avec les pages.
+Les onglets se changent par un appui, jamais en glissant le doigt. Le mouvement est une **gelée**, seulement à
+l'horizontale : la hauteur de la pastille ne change pas. Son bord avant part d'abord, son bord arrière suit avec un peu de
+retard (étirement 30 %), et elle dépasse à peine sa place (rebond 2 %) ; elle y est en 0,3 s environ. Le texte s'éclaircit
+exactement là où elle passe. Les pages restent discrètes, c'est la pastille qui porte le mouvement : elles se décalent d'un
+bloc de 20 % de la largeur, sans rebond, et celle qui part s'efface avant que l'autre n'apparaisse. De Jouer à Profil le
+trajet est direct, sans montrer Classement. Réglages dans [src/components/slide.ts](src/components/slide.ts), à essayer dans
+les maquettes [de la barre](maquettes/barre-onglets.html) et [des pages](maquettes/sections.html).
 
 Une cage juste déclenche **Couture**. Ses pointillés prennent le rouge signal puis retrouvent leur
 couleur en 480 ms, avec l’intensité de 60 % retenue dans [la maquette des cages](maquettes/cages.html).
@@ -179,7 +198,7 @@ Une ligne, une colonne ou un bloc terminé déclenche **Onde**. Une trame de 7 �
 case se propage depuis la dernière saisie en 780 ms. Les zones terminées ensemble partagent une
 seule onde, qui peut accompagner Couture. Les points sont atténués au centre pour laisser lire le chiffre.
 La victoire garde sa vague sur toute la grille. Une erreur éclaire la case en rouge pâle.
-Le mode de réduction des animations désactive ces effets, les fondus de sélection et le glissement des onglets (le geste reste possible).
+Le mode de réduction des animations désactive ces effets, les fondus de sélection et le glissement des onglets.
 
 Les fenêtres apparaissent avec un léger zoom. Dans le tutoriel, les cases s'allument, un « ? »
 clignote et les textes glissent. Rien ne bouge en continu pour décorer.

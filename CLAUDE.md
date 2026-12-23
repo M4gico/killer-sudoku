@@ -15,9 +15,11 @@ l'historique git : `git show 3846a79:index.html`).
 - `src/games/` : logique de jeu pure, sans React. `sudoku/` = commun (unités, voisins, combos de sommes), `killer/` =
   générateur, solveur, indices, règles. Un nouveau jeu = un nouveau dossier qui implémente `GameDefinition` (`src/games/types.ts`).
 - `src/state/store.ts` : store zustand (partie, réglages, fenêtres, partie en ligne). `effects.ts` : chrono et raccourcis clavier web.
-- `src/components/` : grille (`board/Board.tsx`), écran de partie (`Panel.tsx` : barre, pavé, indice, notes), feuilles du bas
+- `src/components/` : grille (`board/Board.tsx`), écran de partie (`Panel.tsx` : barre, pavé, indice, notes ;
+  `NotesDrawer.tsx` : tiroir des notes de cage sur téléphone), feuilles du bas
   (`Sheets.tsx`), fin de partie (`End.tsx`), pseudo et confirmations (`Modals.tsx`), grille du jour et classements (`Online.tsx`),
-  onglets (`TabPager.tsx` : navigateur maison, pages qui glissent ; `TabBar.tsx` : barre et liste `TABS`), briques d'UI (`ui.tsx`), icônes SVG.
+  onglets (`TabPager.tsx` : navigateur maison ; `TabBar.tsx` : barre et liste `TABS` ; `SegTabs.tsx` : capsule à pastille, aussi pour
+  le classement ; `slide.ts` : réglages du glissé), briques d'UI (`ui.tsx`), icônes SVG.
   `Soon` (« Bientôt ») marque un emplacement réservé : série, jokers, moyenne, historique, partage, amis, connexion.
 - `src/theme/` regroupe le style unique Netro (clair/sombre), les polices et `gameLayout` pour les tailles de l'écran de partie.
   `fonts.ts` déclare les fichiers locaux de [assets/fonts](assets/fonts/README.md). Utiliser `T mono` pour les titres
@@ -51,11 +53,16 @@ l'historique git : `git show 3846a79:index.html`).
   `onPressIn`), ainsi que `focusable={false}` pour éviter le contour de focus.
 - Reanimated 4 : les propriétés d'animation CSS (`animationName`, `transitionProperty`…) doivent être dans un objet de
   style à plat, pas dans un tableau de styles avec des `null`. Courbes : `cubicBezier()` importé de `react-native-reanimated`.
-- Onglets : le geste est posé sur le cadre fixe, pas sur la rangée qui glisse (sinon il ne répond plus après la première
-  page). `preload` change à chaque mise à jour de l'état : ne précharger que les pages absentes, sinon boucle infinie.
+- Onglets : les pages sont superposées et transparentes, le fond est dans `TabPager` (`Screen` n'en met pas dans un onglet).
+  `preload` change à chaque mise à jour de l'état : ne précharger que les pages absentes, sinon boucle infinie.
+- Un `GestureDetector` garde le cadre de son enfant sans les transformations : si l'enfant sort de ce cadre par un
+  `translateY`, Android ignore les appuis. Mettre le détecteur à l'intérieur de la vue animée (`NotesDrawer.tsx`).
 - Tests : importer `describe`/`test`/`expect` depuis `@jest/globals` (sinon `tsc` échoue).
 - La génération Expert tourne sur le fil JS (quelques centaines de ms sur PC). Si c'est trop lent sur téléphone,
   la déplacer sur un runtime `react-native-worklets`.
+- Build Android local sous Windows : les chemins C++ dépassent 260 caractères. `plugins/withShortCxxPath.js` les contourne
+  (dossier `<disque>:\.cxx`, noms raccourcis par CMake) : ne pas le retirer. `android/` est généré : après un changement de
+  plugin ou de config native, relancer `npx expo prebuild -p android`.
 
 ## Commandes
 

@@ -93,7 +93,12 @@ Le build prend 10 à 20 minutes, puis donne un lien et un QR code pour télécha
 Compiler sur le PC à la place (Android Studio requis, téléphone en USB avec le débogage USB activé) :
 
 ```powershell
-npx expo run:android --variant release   # compile et installe l'app sur le téléphone branché
+npx expo run:android --variant release --device 
+```
+ou pour développer en plein live
+
+```powershell
+npx expo run:android --device 
 ```
 
 Le Play Store demande un compte Google Play Console (25 $ une fois).

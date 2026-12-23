@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudok · Grille du jour</title>
+<style>
+  body { margin:0; color-scheme:light dark; background:light-dark(#e2e2df,#080809); display:grid; min-height:100svh; place-items:center }
+  main { display:grid; grid-template-columns:minmax(0,414px) minmax(0,260px); width:min(744px,100%); padding:16px; box-sizing:border-box; gap:32px; align-items:center }
+  aside { font:14px NetSans,system-ui; color:light-dark(#121212,#fafaf8) }
+  aside h1 { font:22px NetMono,monospace; margin:0 0 16px }
+  aside button { width:100%; display:block; font:16px NetMono,monospace; text-align:left; color:inherit; border:none; background:none; padding:11px 14px; border-radius:15px; cursor:pointer }
+  aside button[aria-pressed=true] { background:light-dark(#121212,#fafaf8); color:light-dark(#fafaf8,#121212) }
+  aside small { display:block; font:13px/1.35 NetSans,system-ui; opacity:.8; margin-top:4px }
+  @media(max-width:680px) {
+    main { grid-template-columns:100%; width:min(440px,100%); gap:12px; padding:8px }
+    aside { display:grid; grid-template-columns:repeat(2,1fr); order:-1 }
+    aside button { font:13px NetSans,system-ui; min-height:44px; padding:4px; text-align:center }
+    aside small,aside h1 { display:none }
+  }
+</style>
+<main>
+<!-- Previews -->
+<div id="netro-daily" class="viz-carousel viz-dotted-background" aria-label="Grille du jour" data-previous-label="Précédente" data-next-label="Suivante">
+  <section data-variant="Matrice"></section>
+  <section data-variant="Essentiel" hidden></section>
+</div>
+<style>
+  @font-face {font-family:NetMono;src:url('../assets/fonts/SudokMono-Bold.ttf')}
+  @font-face {font-family:NetTitle;src:url('../assets/fonts/SudokMono-Medium.ttf')}
+  @font-face {font-family:NetSans;src:url('../assets/fonts/SudokSans-Regular.ttf')}
+  @font-face {font-family:NetSans;font-weight:600;src:url('../assets/fonts/SudokSans-SemiBold.ttf')}
+  @font-face {font-family:NetSans;font-weight:700;src:url('../assets/fonts/SudokSans-Bold.ttf')}
+  #netro-daily .sample {
+    --bg:light-dark(#eeeeeb,#0c0c0d); --ink:light-dark(#121212,#f1f1f1); --paper:light-dark(#fafaf8,#161617);
+    --quiet:light-dark(#74746d,#8e8e89); --hint:light-dark(#6b6b64,#a3a39d); --btn:light-dark(#efefec,#28282a);
+    --fine:light-dark(#dcdcd7,#2d2d2e); --signal:light-dark(#d71921,#ee2a2f); --white:#fff;
+    --shadow:0 0 0 1px light-dark(#0000000e,#ffffff13),0 6px 18px #0000000b;
+    width:min(100%,410px); margin:auto; font:14px/1.35 NetSans,system-ui,sans-serif;
+    color:var(--ink); container-type:inline-size; text-align:left;
+  }
+  #netro-daily .sample * {box-sizing:border-box}
+  #netro-daily .home {
+    background-color:var(--bg); background-image:radial-gradient(light-dark(#00000018,#ffffff1a) .8px,transparent 1px);
+    background-size:13px 13px; padding:14px 16px 18px; border-radius:26px;
+    display:flex; flex-direction:column; gap:12px; min-height:475px;
+  }
+  #netro-daily .row {display:flex; align-items:center; justify-content:space-between; gap:8px}
+  #netro-daily .logo {font:20px NetTitle,monospace; letter-spacing:2.8px; display:flex; align-items:center; gap:7px}
+  #netro-daily .logo::after {content:""; width:8px; height:8px; background:var(--signal);border-radius:50%}
+  #netro-daily .sample button,#netro-daily .sample select {
+    border:0; font:600 14px NetSans,system-ui; color:var(--ink); background:var(--paper); min-height:44px;
+    padding:0 14px; border-radius:22px; display:inline-flex; align-items:center; justify-content:center; gap:8px; touch-action:manipulation;
+  }
+  #netro-daily .sample button:active {transform:scale(.97)}
+  #netro-daily .sample .theme {padding:0;width:44px;box-shadow:var(--shadow)}
+  #netro-daily .stats {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  #netro-daily .stat {padding:14px 14px 12px; background:var(--paper); border-radius:22px; box-shadow:var(--shadow); color:var(--quiet)}
+  #netro-daily .kick {font:11px/15px NetMono,monospace; text-transform:uppercase; letter-spacing:1.32px}
+  #netro-daily .soon {font:600 10.5px/15px NetSans,sans-serif; padding:1px 7px; background:var(--btn); border-radius:12px;color:var(--hint)}
+  #netro-daily .stat strong {display:block; font:26px/34px NetMono,monospace; margin:5px 0}
+  #netro-daily .stat small {font:13px NetTitle,monospace}
+  #netro-daily .week {display:flex;justify-content:space-between; max-width:128px}
+  #netro-daily .week i {width:14px;height:14px;border:1.5px solid var(--fine);border-radius:50%}
+  #netro-daily .week i.today {border-color:var(--signal)}
+  #netro-daily .track {height:4px; background:var(--btn); border-radius:4px; margin-top:10px}
+  #netro-daily .daily {
+    --face:light-dark(#121212,#f1f1f1); --text:light-dark(#fafaf8,#161617); --sub:light-dark(#b9b9b4,#55554f);
+    --rule:color-mix(in srgb,var(--text) 18%, transparent);
+    padding:20px 17px; border-radius:22px; background:var(--face); color:var(--text); display:grid;gap:14px;
+    font:13px/18px NetSans,sans-serif;
+  }
+  #netro-daily .daily.done {
+    --face:var(--paper);--text:var(--ink);--sub:var(--hint);box-shadow:var(--shadow)
+  }
+  #netro-daily .daily .kick,#netro-daily .meta {color:var(--sub)}
+  #netro-daily .level {font:30px/38px NetMono,monospace;letter-spacing:.6px}
+  #netro-daily .daily .go {background:var(--signal);color:var(--white);font:700 15px NetSans,sans-serif; padding:0 18px 0 20px; flex:none}
+  #netro-daily .daily .go svg {width:17px;height:17px}
+  #netro-daily .clock {font:16px NetMono,monospace;white-space:nowrap;color:var(--text)}
+  #netro-daily .daily .foot {border-top:1px solid var(--rule);padding-top:10px;color:var(--sub)}
+  #netro-daily .hero {display:grid; gap:4px}
+  #netro-daily .metric {display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:14px NetTitle,monospace}
+  #netro-daily .metric svg {color:var(--sub);width:17px;height:17px}
+  #netro-daily .daily.matrix {position:relative;overflow:hidden;padding:21px;min-height:180px;align-content:space-between}
+  #netro-daily .art {position:absolute;width:44%;height:100%;right:0;top:0;pointer-events:none}
+  #netro-daily .matrix .hero,#netro-daily .matrix .row {position:relative;justify-self:start}
+  #netro-daily .matrix .clock {font-size:13px;color:var(--sub)}
+  #netro-daily .matrix .metric {margin-top:3px}
+  #netro-daily .matrix.done {min-height:145px; align-content:center}
+  #netro-daily .matrix.done .hero {gap:8px}
+  #netro-daily .matrix .level {font-size:clamp(23px,7cqw,30px)}
+  #netro-daily .matrix .hero {max-width:57%}
+  #netro-daily .comparison {margin-top:auto;display:grid;gap:8px;padding-top:8px}
+  #netro-daily .picker {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}
+  #netro-daily .picker button {padding:0;box-shadow:var(--shadow)}
+  #netro-daily .picker input,#netro-daily .comparison select {
+    min-width:0;width:100%;height:44px;font:600 15px NetSans,system-ui;color:var(--ink);
+    background:var(--paper);border:1px solid var(--fine);border-radius:15px;text-align:center;padding:0 12px;
+  }
+  #netro-daily .comparison select {width:auto;max-width:65%;font-size:14px}
+  #netro-daily .comparison label {color:var(--hint);font-size:13px;font-weight:600}
+  #netro-daily .daily .day {font:13px NetTitle,monospace;color:var(--sub)}
+  @container(max-width:360px) {
+    #netro-daily .home {padding:12px 10px 14px}
+    #netro-daily .stat {padding:12px 9px}
+    #netro-daily .daily,#netro-daily .daily.matrix {padding:16px 12px}
+    #netro-daily .daily .go {padding:0 13px;font-size:14px;gap:5px}
+    #netro-daily .daily .kick {letter-spacing:.55px}
+    #netro-daily .metric {gap:4px;font-size:13px}
+  }
+</style>
+<template id="daily-screen">
+  <div class="sample" lang="fr">
+    <div class="home">
+      <div class="row"><div class="logo">SUDOK</div><button class="theme cursor-interaction"></button></div>
+      <div class="stats">
+        <div class="stat"><div class="row"><span class="kick">Série</span><span class="soon">Bientôt</span></div>
+          <strong>— <small>jours</small></strong><div class="week"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="stat"><div class="row"><span class="kick">Jokers</span><span class="soon">Bientôt</span></div>
+          <strong>—</strong><div class="track"></div></div>
+      </div>
+      <div class="daily" aria-label="Grille du jour"></div>
+      <div class="comparison">
+        <div class="picker">
+          <button class="prev cursor-interaction" aria-label="Jour précédent"></button>
+          <input type="date" min="0001-01-01" max="9999-12-31" aria-label="Jour de la grille" class="cursor-interaction">
+          <button class="next cursor-interaction" aria-label="Jour suivant"></button>
+        </div>
+        <label class="row">État de la grille
+          <select class="cursor-interaction">
+            <option value="todo">À jouer</option><option value="playing">En cours</option>
+            <option value="done">Terminée</option><option value="join">Sans pseudo</option>
+            <option value="loading">Chargement</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </div>
+</template>
+<script>
+(()=>{
+  const root=document.getElementById('netro-daily');
+  const template=document.getElementById('daily-screen');
+  const paths={
+    play:'<path fill="currentColor" stroke="none" d="M5 4Q5 1 8 3L21 11Q23 12 21 13L8 21Q5 23 5 20Z"/>',
+    moon:'<path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
+    prev:'<path d="M15 5l-7 7 7 7"/>',next:'<path d="M9 5l7 7-7 7"/>',
+    timer:'<circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 4v4l3 2"/>'
+  };
+  const icon=id=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[id]+'</svg>';
+  const labels={todo:'Jouer',playing:'Reprendre',done:'',join:'Jouer',loading:''};
+  const state={status:'done',date:'2027-01-03',dark:matchMedia('(prefers-color-scheme: dark)').matches};
+  const dateFormat=new Intl.DateTimeFormat('fr-FR',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+  const screens=[];
+  const end=Date.now()+((8*60+24)*60+36)*1000;
+  function tick() {
+    const s=Math.max(0,Math.ceil((end-Date.now())/1000));
+    const time=[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':');
+    root.querySelectorAll('time').forEach(el=>{el.textContent=time});
+  }
+  function restore(saved) {
+    const p=saved?.privateContent;
+    if(!p) return;
+    if(typeof p.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(p.date) && Number.isFinite(Date.parse(p.date))) state.date=p.date;
+    state.status=Object.hasOwn(labels,p.status)?p.status:'done';
+    state.dark=!!p.dark;
+  }
+  restore(window.openai?.widgetState);
+  function refresh(save=true) {
+    screens.forEach(render=>render());tick();
+    if(save) window.openai?.setWidgetState?.({modelContent:{etat:state.status,jour:state.date},privateContent:{...state}})?.catch(()=>{});
+  }
+  window.addEventListener('openai:set_globals',e=>{
+    if(e.detail?.globals?.widgetState){restore(e.detail.globals.widgetState);refresh(false)}
+  });
+  const kick=text=>'<div class="kick">'+text+'</div>';
+  const row=(a,b,extra='')=>'<div class="row '+extra+'">'+a+b+'</div>';
+  const group=html=>'<div class="hero">'+html+'</div>';
+  const metric=(id,txt,label)=>'<span class="metric" aria-label="'+label+'">'+icon(id)+txt+'</span>';
+  const countdown='<time class="clock" aria-label="Temps avant la prochaine grille"></time>';
+  // Chaque ligne du chiffre utilise les cinq bits de poids faible.
+  const digits=[
+    [14,17,19,21,25,17,14], [4,12,4,4,4,4,14], [14,17,1,2,4,8,31],
+    [30,1,1,14,1,1,30], [2,6,10,18,31,2,2], [31,16,16,30,1,1,30],
+    [14,16,16,30,17,17,14], [31,1,2,4,8,8,8], [14,17,17,14,17,17,14], [14,17,17,15,1,1,14]
+  ];
+  function art(day) {
+    let dots='';
+    for(let y=-4;y<11;y++) for(let x=-1;x<12;x++) {
+      const col=x%6;
+      const active=col>=0 && col<5 && (digits[day[x<6?0:1]][y] & (16>>col));
+      dots+='<circle cx="'+(11+x*10.6)+'" cy="'+(55+y*10.6)+'" r="'+(active?4.25:1.55)+'" fill="'+(active?'var(--signal)':'var(--text)')+'" opacity="'+(active?1:.18)+'"/>';
+    }
+    return '<svg class="art" viewBox="0 0 139 174" aria-hidden="true">'+dots+'</svg>';
+  };
+  const options={level:'Hard'};
+  function setup(section) {
+    const name=section.dataset.variant;
+    section.append(template.content.cloneNode(true));
+    const find=selector=>section.querySelector(selector);
+    const home=find('.sample'), card=find('.daily'), menu=find('select'), theme=find('.theme'), date=find('input');
+    const prev=find('.prev'), next=find('.next');
+    home.setAttribute('aria-label',name);
+    prev.innerHTML=icon('prev'); next.innerHTML=icon('next');
+    function shift(delta) {
+      const current=new Date(state.date);
+      current.setUTCDate(current.getUTCDate()+delta);
+      if(current.getUTCFullYear()<1 || current.getUTCFullYear()>9999) return;
+      state.date=current.toISOString().slice(0,10);
+      refresh();
+    }
+    prev.onclick=()=>shift(-1);
+    next.onclick=()=>shift(1);
+    date.onchange=()=>{
+      if(date.value && date.validity.valid) state.date=date.value;
+      refresh();
+    };
+    theme.onclick=()=>{state.dark=!state.dark;refresh()};
+    menu.onchange=()=>{state.status=menu.value;refresh()};
+    function render() {
+      const s=state.status, done=s==='done';
+      const day=new Date(state.date);
+      const weekday=(day.getUTCDay()+6)%7;
+      date.value=state.date;
+      home.querySelectorAll('.week i').forEach((el,i)=>el.classList.toggle('today',i===weekday));
+      home.style.colorScheme=state.dark?'dark':'light';
+      menu.value=s;
+      theme.innerHTML=icon(state.dark?'sun':'moon');
+      theme.setAttribute('aria-label',state.dark?'Thème clair':'Thème sombre');
+      const heading='<div class="level">'+(done?'Terminée':s==='loading'?'—':options.level)+'</div>';
+      const hint={playing:'Chrono en cours',join:'Pseudo requis',loading:'Chargement…'}[s];
+      const note=hint?'<div class="meta">'+hint+'</div>':'';
+      const action=labels[s]?'<button class="go cursor-interaction" aria-label="'+labels[s]+' la grille du jour">'+labels[s]+icon('play')+'</button>':'';
+      const label=kick('Grille du jour');
+      const matrix=name==='Matrice';
+      card.className='daily '+(matrix?'matrix':'simple')+(done?' done':'');
+      if(matrix) {
+        card.innerHTML=art(state.date.slice(-2))+group(label+heading+note+
+          metric('timer',countdown,'Prochaine grille'))+(action?row(action,''):'');
+      } else {
+        const stamp='<span class="day">'+dateFormat.format(day)+'</span>';
+        card.innerHTML=row(group(label+heading+note),action||stamp)+row('<span>Prochaine grille</span>',countdown,'foot');
+      }
+      const button=find('.go');
+      if(button) button.onclick=()=>{
+        state.status=({todo:'playing',playing:'done',join:'todo'})[s];
+        refresh();
+      };
+    }
+    screens.push(render);
+  }
+  root.querySelectorAll('section[data-variant]').forEach(setup);
+  refresh(false);
+  if(globalThis.Tweak) {
+    const tweak=new Tweak({container:root,onChange:()=>refresh(false)});
+    tweak.addSelect(options,'level',{label:'Difficulté',options:['Easy','Medium','Hard','Expert']});
+  }
+  setInterval(tick,1000);
+})();
+</script>
+<aside aria-label="Comparaison des cartes">
+  <h1>Grille du jour</h1>
+  <button aria-pressed="true">Matrice<small>Le jour du mois en points rouges.</small></button>
+  <button aria-pressed="false">Essentiel<small>Difficulté, action et décompte.</small></button>
+</aside>
+<script>
+  const panels=document.querySelectorAll('#netro-daily section');
+  const choices=document.querySelectorAll('aside button');
+  choices.forEach((button,k)=>{
+    button.onclick=()=>{
+      panels.forEach((p,i)=>{ p.hidden=i!==k; choices[i].setAttribute('aria-pressed',String(i===k)) });
+    };
+  });
+</script>
+</main>
+</html>

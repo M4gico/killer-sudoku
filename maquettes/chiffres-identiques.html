@@ -28,7 +28,8 @@
 <main>
 <!-- Previews -->
 <div id="netro-match" class="viz-carousel viz-dotted-background" aria-label="Chiffres identiques" data-previous-label="Précédente" data-next-label="Suivante">
-  <section data-variant="Pastilles"></section>
+  <section data-variant="Rouge"></section>
+  <section data-variant="Pastilles" hidden></section>
   <section data-variant="Viseurs" hidden></section>
   <section data-variant="Focus" hidden></section>
 </div>
@@ -96,9 +97,18 @@
   #netro-match .pencil { position:absolute; left:10%; right:10%; top:28%; bottom:6%; display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr); align-items:center; font:400 2.65cqw/1 SudokDigits,monospace }
   #netro-match .pencil .hit { font-weight:700; color:var(--red) }
 
-  /* Les trois traitements ne concernent que les autres occurrences. */
+  /* Les traitements ne concernent que les autres occurrences. */
   #netro-match .board[data-look="Actuel"] .match { --back:var(--same) }
-  #netro-match .board:not([data-look="Actuel"]) .match .value { font-weight:700; color:var(--ink) }
+  #netro-match .board[data-look="Rouge"] .match { --back:color-mix(in srgb,var(--red) var(--highlight,24%),var(--cell)) }
+  #netro-match .board[data-look="Rouge"] .peer { --back:color-mix(in srgb,var(--red) var(--axis,8%),var(--cell)) }
+  #netro-match .settings { margin-top:12px; border-top:1px solid var(--soft); padding-top:12px; font-size:13px }
+  #netro-match .settings .bar { justify-content:space-between }
+  #netro-match .settings .amount { font:13px SudokType,monospace }
+  #netro-match .settings input { accent-color:var(--red); margin:0 }
+  #netro-match .settings input[type=range] { width:100%; display:block; height:37px }
+  #netro-match .settings .check { display:flex; align-items:center; gap:7px; min-height:36px }
+  #netro-match .settings .check input { width:17px; height:17px }
+  #netro-match .board:is([data-look="Pastilles"],[data-look="Viseurs"],[data-look="Focus"]) .match .value { font-weight:700; color:var(--ink) }
   #netro-match .board[data-look="Pastilles"] .match .value {
     inset:calc(var(--inset,16%) + 5%) var(--inset,16%) calc(var(--inset,16%) - 5%); border-radius:50%; padding:0; color:var(--cell); background:var(--ink); font-size:6.25cqw
   }
@@ -147,6 +157,17 @@
         Notes
       </button>
     </div>
+    <div class="settings">
+      <label>
+        <span class="bar">Chiffres identiques <span class="amount"></span></span>
+        <input type="range" min="0" max="100" step="1" name="matches" aria-label="Opacité des chiffres identiques" class="cursor-interaction">
+      </label>
+      <label>
+        <span class="bar">Ligne et colonne <span class="amount"></span></span>
+        <input type="range" min="0" max="100" step="1" name="axis" aria-label="Opacité de la ligne et de la colonne" class="cursor-interaction">
+      </label>
+      <label class="check cursor-interaction"><input type="checkbox" class="cursor-interaction"> Case active</label>
+    </div>
   </div>
 </template>
 <script>
@@ -169,7 +190,7 @@
     return '<svg aria-hidden="true" width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+content+'</svg>';
   }
 
-  const state={index:39,notes:false,dark:matchMedia('(prefers-color-scheme: dark)').matches};
+  const state={index:49,matches:24,axis:8,square:false,notes:false,dark:matchMedia('(prefers-color-scheme: dark)').matches};
   const renderers=[];
   const related=(a,b)=>a.x===b.x || a.y===b.y ||
     (Math.floor(a.x/3)===Math.floor(b.x/3) && Math.floor(a.y/3)===Math.floor(b.y/3));
@@ -177,13 +198,15 @@
   function restore(saved) {
     const s=saved?.privateContent;
     if(!s || !Number.isInteger(s.index) || !cells[s.index]) return;
-    Object.assign(state,{index:s.index,notes:!!s.notes,dark:!!s.dark});
+    Object.assign(state,{index:s.index,notes:!!s.notes,dark:!!s.dark,square:!!s.square});
+    for(const key of ['matches','axis']) if(Number.isInteger(s[key]) && s[key]>=0 && s[key]<=100) state[key]=s[key];
   }
   function update(save=true) {
     renderers.forEach(render=>render());
     const c=cells[state.index];
     if(save) window.openai?.setWidgetState?.({
-      modelContent:{chiffre:c.visible?+c.v:null,ligne:Math.ceil(c.y),colonne:Math.ceil(c.x),notes:state.notes},
+      modelContent:{chiffre:c.visible?+c.v:null,ligne:Math.ceil(c.y),colonne:Math.ceil(c.x),notes:state.notes,
+        opaciteChiffres:state.matches,opaciteAxes:state.axis,caseActive:state.square},
       privateContent:{...state}
     })?.catch(()=>{});
   }
@@ -223,6 +246,28 @@
     const current=find('.current'), proposal=find('.proposal'), theme=find('.theme'), notes=find('.notes');
     const status=find('.status');
     let original=false;
+    const red=name==='Rouge';
+    const sliders=find('.settings').querySelectorAll('input[type=range]');
+    const square=find('.settings input[type=checkbox]');
+    if(!red) find('.settings').remove();
+    function tint() {
+      studio.style.setProperty('--highlight',state.matches+'%');
+      studio.style.setProperty('--axis',state.axis+'%');
+      for(const slider of sliders) {
+        slider.value=state[slider.name];
+        slider.previousElementSibling.querySelector('.amount').textContent=slider.value+' %';
+        slider.setAttribute('aria-valuetext',slider.value+' %');
+      }
+      square.checked=state.square;
+    }
+    for(const slider of sliders) {
+      slider.oninput=()=>{
+        state[slider.name]=slider.valueAsNumber;
+        if(original) {original=false; render()} else tint();
+      };
+      slider.onchange=()=>update();
+    }
+    square.onchange=()=>{state.square=square.checked; original=false; update()};
     studio.setAttribute('aria-label',name);
     proposal.textContent=name;
     const buttons=cells.map(c=>{
@@ -261,6 +306,9 @@
     function render() {
       const active=cells[state.index];
       const digit=active.visible?+active.v:0;
+      const cross=red && !original;
+      const inverse=!cross || state.square;
+      if(red) tint();
       studio.style.colorScheme=state.dark?'dark':'light';
       current.setAttribute('aria-pressed',String(original));
       proposal.setAttribute('aria-pressed',String(!original));
@@ -271,20 +319,25 @@
       board.classList.toggle('active',!!digit);
       for(const c of cells) {
         const b=buttons[c.i], sel=c===active;
-        const mark=sel?'selected':c.visible && +c.v===digit?'match':c.cage===active.cage?'related':related(c,active)?'peer':'';
+        let mark='';
+        if(sel && inverse) mark='selected';
+        else if(!sel && c.visible && +c.v===digit) mark='match';
+        else if(cross) mark=c.x===active.x || c.y===active.y?'peer':'';
+        else if(c.cage===active.cage) mark='related';
+        else if(related(c,active)) mark='peer';
         b.className='square cursor-interaction '+mark+(givens.has(c.i)?' fixed':'');
         b.setAttribute('aria-pressed',String(sel));
         if(!c.visible) b.lastElementChild.innerHTML=state.notes?notesFor(c.i,digit):'';
       }
-      normal.setAttribute('d',geometry.filter((_,i)=>i!==active.i).join(''));
-      inverted.setAttribute('d',geometry[active.i]);
+      normal.setAttribute('d',geometry.filter((_,i)=>!inverse || i!==active.i).join(''));
+      inverted.setAttribute('d',inverse?geometry[active.i]:'');
       status.innerHTML=digit?'<b>'+digit+'</b><span>'+occurrences(active.v)+' occurrences sur 9</span>':'Case vide';
     }
     current.onclick=()=>{original=true; render()};
     proposal.onclick=()=>{original=false; render()};
     theme.onclick=()=>{state.dark=!state.dark; update()};
     notes.onclick=()=>{state.notes=!state.notes; update()};
-    if(globalThis.Tweak) {
+    if(globalThis.Tweak && !red) {
       const options={contrast:48,tint:16,diameter:68};
       const tweak=new Tweak({container:studio,onChange:()=>{
         studio.style.setProperty('--opacity',options.contrast/100);
@@ -303,7 +356,8 @@
 </script>
 <aside aria-label="Choix de la surbrillance">
   <h1>Chiffres identiques</h1>
-  <button aria-pressed="true"><span><b>Pastilles</b><small>Un disque contrasté autour de chaque chiffre identique. La sélection conserve son carré.</small></span></button>
+  <button aria-pressed="true"><span><b>Rouge</b><small>Règle séparément le rouge des chiffres identiques et celui de la ligne et de la colonne.</small></span></button>
+  <button aria-pressed="false"><span><b>Pastilles</b><small>Un disque contrasté autour de chaque chiffre identique. La sélection conserve son carré.</small></span></button>
   <button aria-pressed="false"><span><b>Viseurs</b><small>Quatre angles rouges encadrent les chiffres identiques sur un fond légèrement teinté.</small></span></button>
   <button aria-pressed="false"><span><b>Focus</b><small>Les autres chiffres s’atténuent. Un trait rouge souligne chaque correspondance en gras.</small></span></button>
   <p>Touche un chiffre, puis alterne entre le rendu actuel et la proposition pour comparer.</p>

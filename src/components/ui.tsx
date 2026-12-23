@@ -1,5 +1,5 @@
 // Briques d'interface communes : carte, texte, bouton, interrupteur, segments.
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -82,21 +82,25 @@ export function Backdrop({ children, style }: { children: ReactNode; style?: Sty
   );
 }
 
+/** Vrai dans une page d'onglet. */
+export const InTab = createContext(false);
+
 /**
  * Écran en colonne (480 px au plus) qui tient dans la hauteur du téléphone. Le contenu ne défile que si l'écran est
  * vraiment trop petit (petit téléphone, très gros caractères) : rien ne doit devenir inaccessible.
+ * Dans un onglet (`InTab`), le fond est celui de `TabPager`, il ne bouge pas avec la page.
  */
 export function Screen({ children, gap = 10, bottom = 12 }: { children: ReactNode; gap?: number; bottom?: number }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  return (
-    <Backdrop>
-      <ScrollView style={{ width: '100%', maxWidth: COL }} bounces={false} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ flexGrow: 1, gap, paddingTop: Math.max(insets.top + 4, height < 740 ? 8 : 24), paddingHorizontal: 16, paddingBottom: bottom }}>
-        {children}
-      </ScrollView>
-    </Backdrop>
+  const inTab = useContext(InTab);
+  const content = (
+    <ScrollView style={{ width: '100%', maxWidth: COL }} bounces={false} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ flexGrow: 1, gap, paddingTop: Math.max(insets.top + 4, height < 740 ? 8 : 24), paddingHorizontal: 16, paddingBottom: bottom }}>
+      {children}
+    </ScrollView>
   );
+  return inTab ? content : <Backdrop>{content}</Backdrop>;
 }
 
 /** Titre d'écran en capitales (SUDOK, CLASSEMENT, PROFIL). */

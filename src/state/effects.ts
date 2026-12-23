@@ -6,7 +6,7 @@ import { tutoPrev } from '@/tutorial/engine';
 import { tutoNextOrClose } from '@/tutorial/Tutorial';
 import { leaveEnd } from './nav';
 import {
-  closeModal, closeTuto, erase, escape, hint, input, moveSel, nameDismiss, tick, tickDaily, toggleNotes, toggleTheme, undo,
+  closeModal, closeNote, closeTuto, erase, escape, hint, input, moveSel, nameDismiss, tick, tickDaily, toggleNotes, toggleTheme, typeNote, undo,
   useStore
 } from './store';
 
@@ -14,16 +14,18 @@ import {
 export function useGameClock() {
   useEffect(() => {
     const iv = setInterval(() => {
-      // fenêtre ouverte (menu, réglages) : le chrono attend, sauf pour les notes de cage et l'essai de la
-      // sélection, qui laissent voir la grille ;
+      // fenêtre ouverte (menu, réglages) : le chrono attend, sauf pour l'essai de la sélection, qui laisse voir la grille ;
       // grille du jour exclue (chrono serveur)
       const s = useStore.getState(), G = s.G;
-      if (G && !G.daily && !G.finished && !s.generating && !s.tutoOpen && AppState.currentState === 'active' && (!s.modal || s.modal === 'notes' || s.modal === 'selection')) tick();
+      if (G && !G.daily && !G.finished && !s.generating && !s.tutoOpen && AppState.currentState === 'active' && (!s.modal || s.modal === 'selection')) tick();
     }, 1000);
     const ivd = setInterval(tickDaily, 500);
     return () => { clearInterval(iv); clearInterval(ivd); };
   }, []);
 }
+
+/** Touches du clavier -> signes du bloc-notes de cage. */
+const NOTE_KEYS: Record<string, string> = { '-': '−', '*': '×', '/': '÷', ' ': ' ', Enter: '\n' };
 
 /** Raccourcis clavier (web uniquement). inGame : l'écran de partie est affiché ; ailleurs, seules les fenêtres répondent. */
 export function useWebKeyboard(inGame: boolean) {
@@ -47,6 +49,15 @@ export function useWebKeyboard(inGame: boolean) {
         return;
       }
       if (!inGame) return;
+      if (s.noteOpen) {   // bloc-notes de cage déplié : le clavier écrit la note, pas la grille
+        const ch = NOTE_KEYS[e.key] ?? (/^[0-9+=]$/.test(e.key) ? e.key : undefined);
+        if (e.key === 'Escape') closeNote();
+        else if (e.key === 'Backspace') typeNote(null);
+        else if (ch && !e.ctrlKey && !e.metaKey) typeNote(ch);
+        else return;
+        e.preventDefault(); e.stopPropagation();   // Entrée ou espace n'appuient pas sur la dernière touche cliquée
+        return;
+      }
       if (typing) {   // frappe dans le bloc-notes de cage : Échap rend la main à la grille
         if (e.key === 'Escape') { e.preventDefault(); target!.blur(); }
         return;

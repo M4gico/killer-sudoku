@@ -1,5 +1,6 @@
 // Apparence de la grille. SEL_DEFAULT = valeurs retenues, seules utilisées en production ; le panneau « Apparence de la
 // grille » permet d'en essayer d'autres en build debug (__DEV__).
+import { colOf, rowOf } from '@/games/sudoku/grid';
 import { mix, type Palette } from './tokens';
 
 export type SelCurve = 'linear' | 'in' | 'out' | 'inout' | 'snap';
@@ -18,11 +19,11 @@ export interface SelStyle {
   /** graisse des chiffres de départ et de ceux du joueur, de 100 à 900 */
   given: number;
   user: number;
-  /** espace entre en-tête, grille, touches et outils, en px ; null : automatique, selon la hauteur de l'écran */
-  space: number | null;
+  /** espace entre en-tête, grille, touches, outils et notes, en px (réduit sur les petits écrans, voir gameLayout) */
+  space: number;
 }
 
-export const SEL_DEFAULT: SelStyle = { color: 'inverse', transparency: 15, fade: false, curve: 'out', ms: 115, digit: 70, given: 500, user: 400, space: null };
+export const SEL_DEFAULT: SelStyle = { color: 'inverse', transparency: 15, fade: false, curve: 'out', ms: 115, digit: 70, given: 400, user: 500, space: 22 };
 
 export const SEL_CURVES: { key: SelCurve; label: string; pts: [number, number, number, number] }[] = [
   { key: 'linear', label: 'Linéaire', pts: [0, 0, 1, 1] },
@@ -51,6 +52,18 @@ export interface SelLook {
   /** encre claire à utiliser sur la sélection, ou null si l'encre normale se lit mieux */
   ink: string | null;
   err: string;
+}
+
+/** Teintes de lecture du plateau, calculées une seule fois pour les 81 cases. */
+export function boardHighlights(c: Palette, sel: number, selectedDigit: number, highlightSame: boolean) {
+  const axis = mix(c.accent, c.cellbg, 0.06);
+  const match = mix(c.accent, c.cellbg, 0.30);
+  return (i: number, digit: number) => {
+    if (sel < 0) return;
+    if (i === sel) return c.cage; // Fond neutre sous le carré inversé.
+    if (highlightSame && selectedDigit > 0 && digit === selectedDigit) return match;
+    if (rowOf(i) === rowOf(sel) || colOf(i) === colOf(sel)) return axis;
+  };
 }
 
 /** Couleurs de la sélection posée sur une case de couleur `base`. Sur une erreur, le rouge repasse en inversé pour rester visible. */

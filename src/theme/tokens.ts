@@ -28,7 +28,7 @@ const netroLight: Palette = {
   cageColors: ['#fdf1d6', '#dff2e6', '#e3ecfd', '#f8e1eb', '#ece4fa'],
   bg: '#eeeeeb', panel: '#fafaf8', ink: '#121212', muted: '#74746d', accent: '#d71921', accentInk: '#ffffff',
   cellbg: '#ffffff', sel: '#121212', peer: '#f3f3f0', cage: '#ededea', same: '#dadad5', err: '#d71921', errBg: '#fbdad8',
-  line: '#121212', thin: '#dcdcd7', cagec: '#121212', given: '#121212', user: '#55554f', btn: '#efefec', btnH: '#e4e4e0',
+  line: '#121212', thin: '#dcdcd7', cagec: '#121212', given: '#55554f', user: '#121212', btn: '#efefec', btnH: '#e4e4e0',
   hint: '#fbe4e4', hintStrong: '#f4b4b6', muted2: '#6b6b64', tool: '#e2e2dd', off: '#c4c4bf',
   info: '#1f55e0', infoInk: '#ffffff', warn: '#f5b700', warnInk: '#121212',
   inv: '#121212', invInk: '#fafaf8', invMuted: '#b9b9b4', primary: '#121212', primaryInk: '#fafaf8', tex: 'rgba(0,0,0,0.12)'
@@ -38,7 +38,7 @@ const netroDark: Palette = {
   cageColors: ['#332d1e', '#1f3127', '#1f2a3f', '#36222b', '#2b2440'],
   bg: '#0c0c0d', panel: '#161617', ink: '#f1f1f1', muted: '#8e8e89', accent: '#ee2a2f', accentInk: '#ffffff',
   cellbg: '#131314', sel: '#f1f1f1', peer: '#1b1b1c', cage: '#1a1a1b', same: '#333336', err: '#ff4a4a', errBg: '#3d1614',
-  line: '#ececec', thin: '#2d2d2e', cagec: '#ececec', given: '#ffffff', user: '#b9b9b4', btn: '#1e1e1f', btnH: '#28282a',
+  line: '#ececec', thin: '#2d2d2e', cagec: '#ececec', given: '#b9b9b4', user: '#ffffff', btn: '#1e1e1f', btnH: '#28282a',
   hint: '#361b1d', hintStrong: '#6a2428', muted2: '#a3a39d', tool: '#28282a', off: '#48484a',
   info: '#3568f5', infoInk: '#ffffff', warn: '#ffc61a', warnInk: '#121212',
   inv: '#f1f1f1', invInk: '#161617', invMuted: '#55554f', primary: '#f1f1f1', primaryInk: '#161617', tex: 'rgba(255,255,255,0.10)'

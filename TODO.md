@@ -7,19 +7,21 @@
 - [ ] Système de connexion avec mdp
 - [ ] Refaire tutoriel
 - [x] Refaire design pop up
-- [x] Pour changer de tab, pouvoir slide vers les cotés
-  - [ ] Revoir curve et vitesse de déplacement
-- [ ] Comparer le joueur a lui-même a la fin d'une partie 
-- [ ] Animation de complétion et de fin de partie
+- [x] Pour changer de tab, pouvoir slide vers les cotés (retiré : appui seulement)
+  - [x] Revoir curve et vitesse de déplacement
+- [ ] Comparer le joueur a lui-même a la fin d'une partie
+- [x] Animation de complétion et de fin de partie
 - [ ] Regarder pour le consentement au cookies
 - [x] Faire la structure de page fixe pour le mobile
-- [ ] Ajouter style de jeu sudoku
 - [ ] Pouvoir jouer sans chrono et classement 
 - [ ] Réfléchir où mettre le tutoriel
 - [ ] Gérer le fond uni 
 - [x] Renvoyer sur la grille en question quand appuie sur "voir classement" a la fin d'une game 
 - [ ] Mieux montrer le même numéro dans la grille
 - [ ] Faire SFX
+- [x] Changer design navigation bottom bar
+- [ ] Faire mascotte a la main et générer les variations avec ChatGPT
+- [ ] Régler les textes des pop up
 
 # General
 - [ ] Créer des graphiques qui permettent de track la rétention des joueurs et de récupérer des stats

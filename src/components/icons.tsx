@@ -12,6 +12,11 @@ export const IconGear = ({ size = 20, color }: P) => (
 export const IconPlay = ({ size = 14, color }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}><Path d="M7 4.5v15l12.5-7.5z" /></Svg>
 );
+export const IconTimer = ({ size = 17, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+    <Circle cx="12" cy="14" r="8" /><Path d="M10 2h4m-2 0v3m6 3 2-2m-8 4v4l3 2" />
+  </Svg>
+);
 export const IconBack = ({ size = 20, color }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}><Path d="M15 5l-7 7 7 7" /></Svg>
 );
@@ -31,6 +36,15 @@ export const IconErase = ({ size = 24, color }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
     <Path d="M20 20H9L4 15l9.5-9.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19" />
   </Svg>
+);
+export const IconBackspace = ({ size = 22, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}><Path d="M9 5h11a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H9l-6.5-7zM12 9.5l5 5m0-5-5 5" /></Svg>
+);
+export const IconSpace = ({ size = 22, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}><Path d="M4 11v4h16v-4" /></Svg>
+);
+export const IconReturn = ({ size = 22, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}><Path d="M19 6v7H5m4-4-4 4 4 4" /></Svg>
 );
 export const IconPencil = ({ size = 24, color }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}><Path d="M4 20h4L19 9l-4-4L4 16z" /></Svg>

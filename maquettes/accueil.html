@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudok · Accueil proposé</title>
+<style>
+  @font-face {font-family:NetMono;font-weight:500;src:url('../assets/fonts/SudokMono-Medium.ttf')}
+  @font-face {font-family:NetMono;font-weight:700;src:url('../assets/fonts/SudokMono-Bold.ttf')}
+  @font-face {font-family:NetSans;font-weight:400;src:url('../assets/fonts/SudokSans-Regular.ttf')}
+  @font-face {font-family:NetSans;font-weight:600;src:url('../assets/fonts/SudokSans-SemiBold.ttf')}
+  @font-face {font-family:NetSans;font-weight:700;src:url('../assets/fonts/SudokSans-Bold.ttf')}
+
+  /* Couleurs de src/theme/tokens.ts */
+  :root {
+    color-scheme:light;
+    --bg:light-dark(#eeeeeb,#0c0c0d); --panel:light-dark(#fafaf8,#161617); --ink:light-dark(#121212,#f1f1f1);
+    --muted:light-dark(#74746d,#8e8e89); --muted2:light-dark(#6b6b64,#a3a39d); --btn:light-dark(#efefec,#1e1e1f);
+    --thin:light-dark(#dcdcd7,#2d2d2e); --off:light-dark(#c4c4bf,#48484a); --accent:light-dark(#d71921,#ee2a2f);
+    --inv:light-dark(#121212,#f1f1f1); --invInk:light-dark(#fafaf8,#161617); --invMuted:light-dark(#b9b9b4,#55554f);
+    --tex:light-dark(rgba(0,0,0,.12),rgba(255,255,255,.1)); --line:light-dark(rgba(0,0,0,.06),rgba(255,255,255,.07));
+    --shadow:0 0 0 1px var(--line),0 6px 18px light-dark(rgba(0,0,0,.05),rgba(0,0,0,.4));
+  }
+  * {box-sizing:border-box}
+  body {margin:0;min-height:100svh;background:light-dark(#dededa,#050506);color:var(--ink);font:14px/1.4 NetSans,system-ui,sans-serif}
+  button {font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:left;touch-action:manipulation}
+  button:active {opacity:.8}
+  button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+  .page {display:grid;grid-template-columns:auto 300px;gap:40px;justify-content:center;align-items:center;min-height:100svh;padding:20px}
+
+  /* Réglages de la maquette, hors de l'app */
+  aside h1 {font:700 20px/1.3 NetMono,monospace;margin:0 0 18px}
+  aside fieldset {border:0;padding:0;margin:0 0 16px}
+  aside legend {font-size:13px;color:var(--muted2);padding:0;margin-bottom:6px}
+  aside .opts {display:flex;flex-wrap:wrap;gap:6px}
+  aside .opts button {min-height:36px;padding:0 13px;border-radius:99px;background:var(--panel);font-weight:600;font-size:13px}
+  aside .opts button[aria-pressed=true] {background:var(--inv);color:var(--invInk)}
+
+  /* Écran */
+  .phone {position:relative;width:412px;height:min(812px,calc(100svh - 40px));min-height:640px;border-radius:34px;overflow:hidden;display:flex;flex-direction:column;
+    background:radial-gradient(circle,var(--tex) .55px,transparent .9px) 0 0/16px 16px,var(--bg);box-shadow:0 0 0 1px var(--line),0 20px 60px rgba(0,0,0,.16)}
+  .phone.small {width:360px;height:640px}
+  .home {flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:24px 16px 12px}
+  .small .home {gap:8px;padding-top:8px;padding-bottom:8px}
+  .row {display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .mono {font-family:NetMono,monospace}
+  .kick {font:700 11px/15px NetMono,monospace;letter-spacing:1.32px;text-transform:uppercase;color:var(--muted)}
+  .sub {font-size:13px;line-height:18px;color:var(--muted2)}
+  .card {background:var(--panel);border-radius:22px;box-shadow:var(--shadow)}
+  .logo {font:500 20px/28px NetMono,monospace;letter-spacing:2.8px;display:flex;align-items:center;gap:7px;flex:1}
+  .logo::after {content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+  .round {width:44px;height:44px;border-radius:50%;background:var(--panel);box-shadow:0 0 0 1px var(--line);display:grid;place-items:center}
+
+  .streak {padding:14px 16px}
+  .streak .big {font:700 28px/34px NetMono,monospace;white-space:nowrap}
+  .streak .big small {margin-left:8px;font:500 13px NetMono,monospace;color:var(--muted2)}
+  .streak .big.txt {font:700 16px/34px NetSans,sans-serif}
+  .week {display:flex;gap:7px;flex:none}
+  .week div {display:grid;justify-items:center;gap:5px;font:500 11px/13px NetMono,monospace;color:var(--muted)}
+  .week .now {color:var(--ink);font-weight:700}
+  .week i {width:18px;height:18px;border-radius:50%;border:1.5px solid var(--thin);display:grid;place-items:center}
+  .week i.done {background:var(--ink);border-color:var(--ink)}
+  .week i.today {border-color:var(--accent)}
+  .week i.today.done {background:var(--accent)}
+  .week i.joker {border-color:var(--ink)}
+  .week i.joker::after {content:"";width:7px;height:7px;border-radius:50%;background:var(--ink)}
+  .small .week {gap:4px} .small .week i {width:16px;height:16px} .small .streak .big.txt {font-size:15px}
+  .note {border-top:1px solid var(--thin);margin-top:12px;padding-top:9px}
+
+  .daily {position:relative;overflow:hidden;border-radius:22px;background:var(--inv);color:var(--invInk);flex:1 0 200px;max-height:250px;display:flex}
+  .small .daily {flex-basis:156px}
+  .daily .in {position:relative;width:60%;padding:21px 0 21px 21px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+  .small .daily .in {padding:14px 0 14px 16px;gap:8px}
+  .daily .kick,.daily .sub {color:var(--invMuted)}
+  .daily h2 {font:700 30px/38px NetMono,monospace;letter-spacing:.6px;margin:4px 0}
+  .small .daily h2 {font-size:25px;line-height:32px;margin:2px 0}
+  .daily.over {background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+  .daily.over .kick {color:var(--muted)} .daily.over .sub {color:var(--muted2)}
+  .daily .gain {font-weight:600;line-height:19px}
+  .daily svg.art {position:absolute;right:0;top:0;width:42%;height:100%}
+  .go {align-self:flex-start;min-height:44px;padding:0 18px 0 20px;border-radius:99px;background:var(--accent);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+
+  .play {margin-top:auto;display:grid;gap:12px}
+  .small .play {gap:8px}
+  .item {width:100%;min-height:64px;padding:12px 16px}
+  .item b {font-size:16px;line-height:22px}
+  .item .mono {font-size:14px;font-weight:500}
+  .bar {height:4px;border-radius:4px;background:var(--thin);margin-top:9px;overflow:hidden}
+  .bar i {display:block;height:100%;background:currentColor;border-radius:4px}
+  .main {background:var(--inv);color:var(--invInk);box-shadow:none}
+  .main .sub {color:var(--invMuted)}
+  .main .bar {background:color-mix(in srgb,var(--invInk) 25%,transparent)}
+  .new {display:flex;align-items:center;padding:0 10px 0 0}
+  .new .start {flex:1;min-height:64px;padding:11px 0 11px 16px;border-radius:22px 0 0 22px}
+  .new .start b,.new .start .sub {display:block}
+  .lvl {min-height:44px;padding:0 13px 0 15px;border-radius:99px;background:var(--btn);display:flex;align-items:center;gap:6px;font:700 14px NetMono,monospace}
+  .main .lvl {background:color-mix(in srgb,var(--invInk) 15%,transparent)}
+
+  nav {margin:0 16px 18px;padding:4px;border-radius:99px;background:var(--panel);box-shadow:0 0 0 1px var(--line);display:grid;grid-template-columns:repeat(3,1fr)}
+  .small nav {margin-bottom:12px}
+  nav span {height:54px;border-radius:99px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:600;font-size:11.5px;line-height:15px;color:var(--muted)}
+  nav span:first-child {background:var(--inv);color:var(--invInk)}
+
+  .veil {position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end}
+  .veil[hidden] {display:none}
+  .sheet {width:100%;background:var(--bg);border-radius:22px 22px 0 0;padding:20px 16px 24px;display:grid;gap:8px}
+  .sheet h3 {font:700 17px NetSans,sans-serif;margin:0 0 6px}
+  .sheet button {min-height:52px;padding:0 16px;border-radius:14px;background:var(--panel);display:flex;align-items:center;justify-content:space-between;font-weight:600}
+  .sheet button[aria-pressed=true] {background:var(--inv);color:var(--invInk)}
+
+  @media (prefers-reduced-motion:no-preference) {
+    .pop {animation:pop .32s cubic-bezier(.2,.8,.3,1)}
+    @keyframes pop {from{transform:scale(.4)} to{transform:none}}
+  }
+  @media (max-width:760px) {
+    .page {grid-template-columns:minmax(0,1fr);padding:12px;gap:24px;justify-items:center}
+    .phone,.phone.small {width:min(412px,100%);height:auto;min-height:700px}
+    .phone.small {width:min(360px,100%);height:640px;min-height:0}
+    aside {width:min(412px,100%)}
+  }
+</style>
+
+<div class="page">
+  <div class="phone" id="phone">
+    <main class="home" id="home"></main>
+    <nav aria-label="Onglets">
+      <span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></svg>Jouer</span>
+      <span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 20v-7M12 20V5M18 20v-10"/></svg>Classement</span>
+      <span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/></svg>Profil</span>
+    </nav>
+    <div class="veil" id="veil" hidden><div class="sheet" id="sheet" role="dialog" aria-label="Choisir le niveau"></div></div>
+  </div>
+  <aside><h1>Accueil proposé</h1><div id="controls"></div></aside>
+</div>
+
+<script>
+// État affiché. Tous les chiffres sont des exemples.
+const S = { daily: 'todo', streak: 'on', resume: 'oui', record: 'normal', players: '48', size: 'grand', theme: 'light', level: 'Hard' };
+const CONTROLS = [
+  ['daily', 'Grille du jour', { todo: 'À jouer', playing: 'En cours', fast: 'Finie, plus rapide', slow: 'Finie, plus lente', lost: 'Perdue' }],
+  ['streak', 'Série', { on: 'En cours', joker: 'Sauvée par un joker', broken: 'Cassée', first: 'Nouveau joueur' }],
+  ['resume', 'Partie à reprendre', { oui: 'Oui', non: 'Non' }],
+  ['record', 'Dernière partie libre', { normal: 'Normale', beaten: 'Record battu' }],
+  ['players', 'Joueurs ayant fini la grille du jour', { 48: '48', 6: '6 (masqué)' }],
+  ['size', 'Écran', { grand: '412 × 812', petit: '360 × 640' }],
+  ['theme', 'Thème', { light: 'Clair', dark: 'Sombre' }]
+];
+const RECORDS = { Easy: '06:12', Medium: '11:35', Hard: '22:04', Expert: null };
+const $ = id => document.getElementById(id);
+const PLAY = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
+const GEAR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 2.5h3.4l.6 2.8 1.9 1.1 2.7-.9 1.7 2.9-2.1 1.9v2.4l2.1 1.9-1.7 2.9-2.7-.9-1.9 1.1-.6 2.8h-3.4l-.6-2.8-1.9-1.1-2.7.9-1.7-2.9 2.1-1.9v-2.4L3.4 8.4l1.7-2.9 2.7.9 1.9-1.1z"/><circle cx="12" cy="11.5" r="3"/></svg>';
+const DOWN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
+const over = () => ['fast', 'slow', 'lost'].includes(S.daily);
+let pop = false;
+
+// La semaine d'exemple : mercredi 23 décembre 2026.
+function streakCard() {
+  const done = over(), alive = S.streak === 'on' || S.streak === 'joker';
+  const days = alive ? 12 + done : +done;
+  const past = { on: ['done', 'done'], joker: ['done', 'joker'], broken: ['done', ''], first: ['', ''] }[S.streak];
+  const week = [...past, 'today' + (done ? ' done' + (pop ? ' pop' : '') : ''), '', '', '', ''];
+  const big = days ? `<div class="big">${days}<small>jour${days > 1 ? 's' : ''}</small></div>`
+    : `<div class="big txt">${S.streak === 'first' ? 'Lance ta série' : 'Repars aujourd\'hui'}</div>`;
+  const sub = S.streak === 'first' ? (done ? 'Premier jour' : 'Finis la grille du jour') : 'Record 15';
+  return `<section class="card streak" aria-label="Série"><div class="row"><div><div class="kick">Série</div>${big}<div class="sub">${sub}</div></div>
+    <div class="week" aria-hidden="true">${week.map((c, i) => `<div class="${i === 2 ? 'now' : ''}">${'LMMJVSD'[i]}<i class="${c}"></i></div>`).join('')}</div></div>
+    ${S.streak === 'joker' ? '<div class="sub note">Un joker a sauvé ta série mardi.</div>' : ''}</section>`;
+}
+
+// Même trame que src/components/dailyMatrix.ts, pour le jour 23.
+function art() {
+  const D = { 2: [14, 17, 1, 2, 4, 8, 31], 3: [30, 1, 1, 14, 1, 1, 30] };
+  let on = '', off = '';
+  for (let y = -4; y <= 10; y++) for (let x = -1; x <= 11; x++) {
+    const dot = `M${(11 + x * 10.6).toFixed(1)} ${(55 + y * 10.6).toFixed(1)}h.05`, col = x % 6, g = D[x < 6 ? 2 : 3];
+    if (y >= 0 && y < 7 && col >= 0 && col < 5 && g[y] & (16 >> col)) on += dot; else off += dot;
+  }
+  return `<svg class="art" viewBox="0 0 139 174" fill="none" stroke-linecap="round" aria-hidden="true"><path d="${off}" stroke="currentColor" stroke-opacity=".18" stroke-width="3.1"/><path d="${on}" stroke="var(--accent)" stroke-width="8.5"/></svg>`;
+}
+
+function countdown() {
+  const n = new Date(), m = Math.ceil((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 60000);
+  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+}
+
+function dailyCard() {
+  if (over()) {
+    const [title, text] = {
+      fast: ['08:42', '31 s de mieux que ta moyenne'], slow: ['09:58', 'Ta moyenne : 09:13'], lost: ['Terminée', 'Ce jour compte dans ta série']
+    }[S.daily];
+    return `<section class="daily over">${art()}<div class="in"><div><div class="kick">Grille du jour</div><h2>${title}</h2><div class="gain">${text}</div></div>
+      <div class="sub">Prochaine grille dans <span class="mono">${countdown()}</span></div></div></section>`;
+  }
+  const hint = S.daily === 'playing' ? 'Chrono en cours' : +S.players >= 20 ? `${S.players} joueurs l'ont finie` : '';
+  return `<section class="daily">${art()}<div class="in"><div><div class="kick">Grille du jour</div><h2>Medium</h2><div class="sub">${hint}</div></div>
+    <button class="go" data-act="daily">${S.daily === 'playing' ? 'Reprendre' : 'Jouer'}${PLAY}</button></div></section>`;
+}
+
+// Un seul bloc noir par écran : la grille du jour, puis Reprendre, puis Nouvelle partie.
+function playZone() {
+  const resume = S.resume === 'oui', done = over(), rec = RECORDS[S.level];
+  const goal = S.record === 'beaten' && S.level === 'Hard' ? 'Record battu : 21:40. Tente Expert ?' : rec ? `Ton record : ${rec}` : 'Pas encore de record';
+  return `<div class="play">${resume ? `<button class="card item ${done ? 'main' : ''}"><span class="row"><b>Reprendre</b><span class="mono">Hard · 62 %</span></span>
+      <span class="bar" style="display:block"><i style="width:62%"></i></span></button>` : ''}
+    <div class="card new ${done && !resume ? 'main' : ''}"><button class="start"><b>Nouvelle partie</b><span class="sub">${goal}</span></button>
+      <button class="lvl" data-act="levels" aria-label="Niveau ${S.level}, changer">${S.level}${DOWN}</button></div></div>`;
+}
+
+function render() {
+  document.documentElement.style.colorScheme = S.theme;
+  $('phone').classList.toggle('small', S.size === 'petit');
+  $('home').innerHTML = `<div class="row" style="min-height:48px"><div class="logo">SUDOK</div><button class="round" aria-label="Réglages">${GEAR}</button></div>`
+    + streakCard() + dailyCard() + playZone();
+  $('controls').innerHTML = CONTROLS.map(([k, name, o]) => `<fieldset><legend>${name}</legend><div class="opts">${Object.entries(o).map(([v, l]) =>
+    `<button data-k="${k}" data-v="${v}" aria-pressed="${S[k] === v}">${l}</button>`).join('')}</div></fieldset>`).join('');
+  pop = false;
+}
+
+$('controls').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const was = over();
+  S[b.dataset.k] = b.dataset.v; pop = !was && over(); render();
+  document.querySelector(`[data-k="${b.dataset.k}"][data-v="${b.dataset.v}"]`).focus();
+};
+$('home').onclick = e => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'daily') { S.daily = S.daily === 'todo' ? 'playing' : 'fast'; pop = over(); render(); }
+  if (act === 'levels') {
+    $('sheet').innerHTML = '<h3>Niveau</h3>' + Object.entries(RECORDS).map(([l, r]) => `<button data-l="${l}" aria-pressed="${l === S.level}">${l}<span class="mono">${r || '—'}</span></button>`).join('');
+    $('veil').hidden = false;
+  }
+};
+$('veil').onclick = e => {
+  const l = e.target.closest('[data-l]')?.dataset.l;
+  if (l) { S.level = l; render(); }
+  if (l || e.target === $('veil')) $('veil').hidden = true;
+};
+render();
+</script>
+</html>

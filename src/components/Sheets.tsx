@@ -1,4 +1,4 @@
-// Feuilles qui montent du bas de l'écran : niveaux, menu de la partie, notes de cage, réglages, compte.
+// Feuilles qui montent du bas de l'écran : niveaux, menu de la partie, réglages, compte.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -16,7 +16,6 @@ import {
   abandon, closeModal, debugDaily, debugLogin, deleteMyAccount, freeGame, openNameModal, openTuto, progressOf, restart, setOpt, setTheme, showModal, useStore, type ThemeOpt
 } from '@/state/store';
 import { COL, useTheme } from '@/theme/useTheme';
-import { CageNotes } from './Panel';
 import { Btn, Kick, Seg, Soon, Switch, T } from './ui';
 import { useSwallowClick } from './useSwallowClick';
 
@@ -142,17 +141,14 @@ export function LevelsSheet() {
 }
 
 /* ---------- menu de la partie ---------- */
-export function MenuSheet({ wide }: { wide: boolean }) {
+export function MenuSheet() {
   const t = useTheme();
   const G = useStore(s => s.G);
-  const sel = useStore(s => s.sel);
   const live = !!G && !G.finished;
   return (
     <Sheet label="Menu de la partie" scrim={0.28} gap={6}>
       <Kick style={{ marginBottom: 2 }}>Partie</Kick>
       <SheetRow label={live ? 'Reprendre' : 'Revoir la grille'} onPress={closeModal} right={<T mono style={{ fontSize: 15, fontWeight: '500', color: t.c.muted2 }}>{G ? fmtTime(G.elapsed) : ''}</T>} />
-      {/* sur grand écran, les notes sont déjà affichées à droite de la grille */}
-      {live && !wide ? <SheetRow label="Notes de la cage" onPress={() => showModal('notes')} right={sel < 0 ? 'choisis une case' : '›'} /> : null}
       {G && !G.daily ? <SheetRow label="Recommencer la grille" onPress={() => { closeModal(); restart(); }} /> : null}
       <SheetRow label="Tutoriel" onPress={openTuto} />
       <SheetRow label="Réglages" onPress={() => showModal('settings')} right="›" />
@@ -160,10 +156,6 @@ export function MenuSheet({ wide }: { wide: boolean }) {
         : <SheetRow label="Quitter" onPress={() => { closeModal(); goHome(); }} right={live ? 'le chrono continue' : undefined} />}
     </Sheet>
   );
-}
-
-export function NotesSheet() {
-  return <Sheet label="Notes de la cage" scrim={0.28}><CageNotes onClose={closeModal} /></Sheet>;
 }
 
 /* ---------- réglages ---------- */

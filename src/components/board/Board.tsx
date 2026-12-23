@@ -8,10 +8,10 @@ import Animated, {
 import Svg, { Path } from 'react-native-svg';
 import { useShallow } from 'zustand/react/shallow';
 
-import { cagePathD, cageIndex, colorCages, computeConflicts, gridLines, isPeer } from '@/games/killer/game';
+import { cagePathD, cageIndex, colorCages, computeConflicts, gridLines } from '@/games/killer/game';
 import { colOf, rowOf } from '@/games/sudoku/grid';
 import { select, useStore } from '@/state/store';
-import { SEL_CURVES, selectionLook, type SelCurve, type Weight } from '@/theme/selection';
+import { boardHighlights, SEL_CURVES, selectionLook, type SelCurve, type Weight } from '@/theme/selection';
 import { alpha, strokesFor } from '@/theme/tokens';
 import { useSelStyle, useTheme } from '@/theme/useTheme';
 import { T } from '../ui';
@@ -184,7 +184,7 @@ export function Board({ bw }: { bw: number }) {
 
   if (G && geo && conf) {
     const sv = sel >= 0 ? G.values[sel] : 0;
-    const selCage = sel >= 0 ? geo.cageOf[sel] : -1;
+    const highlight = boardHighlights(c, sel, sv, opts.highlightSame);
     const hs = H && H.sig === G.values.join('') ? H.steps[H.step] : null;
     const hintCells = hs ? new Set(hs.cells) : null;
     const hintFocus = hs && H!.level >= 2 ? new Set(hs.focus) : null;
@@ -192,18 +192,12 @@ export function Board({ bw }: { bw: number }) {
       const v = G.values[i];
       const given = !!G.givens[i], hinted = !!G.hinted[i] && !given;
       const isSel = i === sel;
-      const peer = sel >= 0 && isPeer(i, sel);
-      const incage = geo.cageOf[i] === selCage;
-      const same = opts.highlightSame && !isSel && sv > 0 && v === sv;
       const conflict = conf.bad.has(i);
       const wrong = v > 0 && !given && v !== G.solution[i];
       const hf = !!hintFocus && hintFocus.has(i);
       const hn = !hf && !!hintCells && hintCells.has(i);
       // du plus discret au plus fort
-      let bg = opts.colors ? c.cageColors[geo.colors[geo.cageOf[i]]] : c.cellbg;
-      if (peer) bg = c.peer;
-      if (incage) bg = c.cage;
-      if (same) bg = c.same;
+      let bg = highlight(i, v) ?? (opts.colors ? c.cageColors[geo.colors[geo.cageOf[i]]] : c.cellbg);
       if (wrong) bg = c.errBg;
       if (hn) bg = c.hint;
       if (hf) bg = c.hintStrong;
@@ -213,7 +207,7 @@ export function Board({ bw }: { bw: number }) {
       const look = recent.includes(i) ? selectionLook(c, st, bg, conflict || wrong) : null;
       cells.push(
         <Cell key={i} i={i} cs={cs} bg={bg} v={v} notes={v ? 0 : G.notes[i]} hl={opts.highlightSame && !v && G.notes[i] ? sv : 0}
-          valColor={valColor} valWeight={valWeight} digit={st.digit / 100} noteColor={c.user} hlColor={c.accent}
+          valColor={valColor} valWeight={valWeight} digit={st.digit / 100} noteColor={c.given} hlColor={c.accent}
           errorKey={wrong && cell === i ? entry.n : 0} won={won} ms={ms} curve={curve}
           selected={isSel} selFill={look?.fill ?? null} selOpacity={look?.opacity}
           selVal={look ? conflict || wrong ? look.err : look.ink ?? valColor : undefined}

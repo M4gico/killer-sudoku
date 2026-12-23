@@ -107,10 +107,10 @@ function Controls() {
 
 /**
  * height : place libre sous la grille ; null sur grand écran (carte dans le volet de droite).
- * auto : espace entre sections choisi par l'app. peek : curseur d'espace tenu, le panneau s'efface et seule la valeur reste affichée.
+ * peek : curseur d'espace tenu, le panneau s'efface et seule la valeur reste affichée.
  */
-export function SelectionPanel({ width, height, bottom, auto, peek, onPeek }: {
-  width: number; height: number | null; bottom: number; auto: number; peek: boolean; onPeek: (on: boolean) => void;
+export function SelectionPanel({ width, height, bottom, peek, onPeek }: {
+  width: number; height: number | null; bottom: number; peek: boolean; onPeek: (on: boolean) => void;
 }) {
   const t = useTheme();
   const { space } = useSelStyle();
@@ -128,7 +128,7 @@ export function SelectionPanel({ width, height, bottom, auto, peek, onPeek }: {
     </View>
   );
   const spacing = (
-    <Slider label="Espace sections" value={space ?? auto} text={space === null ? 'auto' : undefined} min={0} max={40} step={1} unit="px"
+    <Slider label="Espace sections" value={space} min={0} max={40} step={1} unit="px"
       onChange={v => setSelStyle({ space: v })} onHold={height === null ? undefined : onPeek} />
   );
   if (height === null) return <Card style={{ gap: 2 }}>{head}{spacing}<Controls /></Card>;
@@ -141,7 +141,7 @@ export function SelectionPanel({ width, height, bottom, auto, peek, onPeek }: {
     }}>
       {peek ? (
         <View pointerEvents="none" style={{ position: 'absolute', top: -140, alignSelf: 'center', backgroundColor: t.c.accent, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 18 }}>
-          <T mono style={{ fontSize: 18, fontWeight: '700', color: t.c.accentInk }}>{space ?? auto} px</T>
+          <T mono style={{ fontSize: 18, fontWeight: '700', color: t.c.accentInk }}>{space} px</T>
         </View>
       ) : null}
       <View style={[{ paddingHorizontal: 16, paddingBottom: 4 }, hidden]}>{head}</View>

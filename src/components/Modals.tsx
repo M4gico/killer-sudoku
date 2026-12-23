@@ -1,6 +1,6 @@
 // Fenêtres centrées (pseudo / accueil, confirmation), aiguillage des feuilles et de l'écran de fin, et toast.
 import { useEffect, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Animated, { cubicBezier, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Rect } from 'react-native-svg';
@@ -8,9 +8,9 @@ import Svg, { Rect } from 'react-native-svg';
 import {
   answerConfirm, closeModal, joinOnline, nameDismiss, openTuto, toast, useStore, type Severity
 } from '@/state/store';
-import { useTheme, WIDE } from '@/theme/useTheme';
+import { useTheme } from '@/theme/useTheme';
 import { EndScreen } from './End';
-import { AccountSheet, LevelsSheet, MenuSheet, NotesSheet, SettingsSheet } from './Sheets';
+import { AccountSheet, LevelsSheet, MenuSheet, SettingsSheet } from './Sheets';
 import { Btn, T } from './ui';
 
 // Apparition des fenêtres en animations CSS Reanimated 4 (jouées au montage, identiques sur web et mobile).
@@ -136,7 +136,7 @@ function NameModal() {
           <Body>Tu veux voir comment ça marche ? Un petit tutoriel animé t&apos;explique les règles du Killer Sudoku, pas à pas.</Body>
         </View>
         <Row>
-          <MBtn label="Non merci" onPress={() => { closeModal(); toast('Le tutoriel reste disponible dans l\'onglet Profil'); }} />
+          <MBtn label="Non merci" onPress={() => { closeModal(); toast('Le tutoriel reste disponible dans le menu « ··· » d\'une partie'); }} />
           <MBtn level="info" label="Voir le tutoriel" onPress={() => { closeModal(); openTuto(); }} />
         </Row>
       </Shell>
@@ -181,12 +181,10 @@ function ConfirmModal() {
 
 export function Modals() {
   const modal = useStore(s => s.modal);
-  const { width } = useWindowDimensions();
   switch (modal) {
     case 'end': return <EndScreen />;
     case 'levels': return <LevelsSheet />;
-    case 'menu': return <MenuSheet wide={width >= WIDE} />;
-    case 'notes': return <NotesSheet />;
+    case 'menu': return <MenuSheet />;
     case 'settings': return <SettingsSheet />;
     case 'account': return <AccountSheet />;
     case 'name': return <NameModal />;

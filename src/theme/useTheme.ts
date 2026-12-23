@@ -31,27 +31,46 @@ export const SIDE = 320;
 export const WIDE = COL + SIDE + 120;
 
 export const GAME_INSET = 8;
-export interface GameLayout { colW: number; bw: number; headGap: number; padGap: number; toolGap: number; wide: boolean; keyH: number; toolH: number; top: number; bottom: number; sheetH: number }
+/** Hauteur de la barre du haut (retour, chrono, menu). */
+export const HEAD = 64;
+/** Partie visible du bloc-notes replié, hors zone système du bas : une ligne au moins, plusieurs quand il y a la place. */
+const NOTES_MIN = 44, NOTES_MAX = 140;
+/** Bloc-notes déplié : titre, une ligne de texte et deux rangées de touches. */
+const NOTE_OPEN_MIN = 162;
+const KEY_MIN = 52, KEY_MAX = 92, TOOL_MIN = 48, TOOL_MAX = 62, GAP_MIN = 6;
+export interface GameLayout {
+  colW: number; bw: number; gap: number; wide: boolean; keyH: number; toolH: number; notesH: number;
+  /** début de la barre du haut, sous la barre système et la caméra */
+  top: number;
+  /** zone système du bas */
+  bottom: number;
+  sheetH: number;
+  /** hauteur du bloc-notes déplié, hors zone système : il monte jusqu'aux outils (Annuler, Effacer…) */
+  noteOpenH: number;
+}
 
 /**
- * Écran de partie : barre du haut (64), grille, espace libre, pavé, outils. Tout tient dans la hauteur de l'écran :
- * quand la place manque, les touches se tassent d'abord, la grille ne rétrécit qu'ensuite.
- * space : même espace imposé entre toutes les sections ; null : espaces choisis selon la place.
+ * Écran de partie : barre du haut juste sous la barre système, grille, pavé, outils, puis bloc-notes de cage collé en bas
+ * (dans le volet de droite sur grand écran). Tout tient dans la hauteur ; la place en trop agrandit le bloc-notes.
+ * space : espace entre les sections. Quand la hauteur manque, les touches se tassent d'abord, puis cet espace ;
+ * la grille ne rétrécit qu'en dernier.
  */
-export function gameLayout(w: number, h: number, insets: { top: number; bottom: number }, space: number | null = null): GameLayout {
+export function gameLayout(w: number, h: number, insets: { top: number; bottom: number }, space: number = SEL_DEFAULT.space): GameLayout {
   const colW = Math.min(w, COL), wide = w >= WIDE;
   const tight = h < 740;
-  const safeTop = Math.max(insets.top + 4, tight ? 8 : 24), bottom = Math.max(insets.bottom + 8, tight ? 12 : 24);
-  const maxBoard = colW - 2 * GAME_INSET;
-  const headGap = space ?? 8, toolGap = space ?? 10, minGap = space ?? 12;
-  const room = h - safeTop - bottom - 64 - headGap - toolGap; // en-tête, marge de grille et espace entre touches et outils
-  const toolH = room - maxBoard >= minGap + 92 + 62 ? 62 : 54;
-  const keyH = Math.max(56, Math.min(92, room - maxBoard - toolH - minGap));
-  const bw = Math.max(200, Math.min(maxBoard, room - keyH - toolH - minGap));
-  const free = room - bw - keyH - toolH;
-  const padGap = space ?? Math.max(12, Math.min(24, free));
-  // Centrer le groupe sur les écrans hauts, sans éloigner les touches de la grille.
-  const top = safeTop + Math.max(0, Math.floor((free - padGap) / 2));
-  const sheetH = h - (top + 64 + headGap + bw + 8);
-  return { colW, bw, headGap, padGap, toolGap, wide, keyH, toolH, top, bottom, sheetH };
+  const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, Math.floor(v)));
+  const top = Math.max(insets.top + 4, insets.top ? 0 : tight ? 8 : 24);
+  const bottom = wide ? Math.max(insets.bottom + 8, tight ? 12 : 24) : Math.max(insets.bottom, 8);
+  const maxBoard = colW - 2 * GAME_INSET, notesMin = wide ? 0 : NOTES_MIN, gaps = wide ? 3 : 4;
+  const room = h - top - HEAD - bottom - notesMin;
+  const gap = Math.min(space, Math.max(GAP_MIN, Math.floor((room - maxBoard - KEY_MIN - TOOL_MIN) / gaps)));
+  const left = room - gaps * gap;
+  const toolH = clamp((left - maxBoard) * TOOL_MAX / (TOOL_MAX + KEY_MAX), TOOL_MIN, TOOL_MAX);
+  const keyH = clamp(left - maxBoard - toolH, KEY_MIN, KEY_MAX);
+  const bw = Math.max(200, Math.min(maxBoard, left - keyH - toolH));
+  const notesH = wide ? 0 : clamp(notesMin + left - bw - keyH - toolH, NOTES_MIN, NOTES_MAX);
+  const sheetH = h - (top + HEAD + gap + bw + 8);
+  const pads = h - bottom - (top + HEAD + gap + bw + gap);   // du pavé jusqu'en bas
+  const noteOpenH = wide ? 0 : Math.min(pads, Math.max(pads - keyH - gap, NOTE_OPEN_MIN));   // jamais sur la grille
+  return { colW, bw, gap, wide, keyH, toolH, notesH, top, bottom, sheetH, noteOpenH };
 }

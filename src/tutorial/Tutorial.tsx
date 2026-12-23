@@ -72,7 +72,7 @@ const TCell = memo(function TCell(p: TCellProps) {
   const c = t.c, r = rowOf(p.i), col = colOf(p.i);
   const bg = p.cause ? c.hintStrong : p.ask ? c.hint : p.dim ? c.peer : c.cellbg;
   const fs = p.cs * 0.7;
-  const valStyle = { fontSize: fs, lineHeight: fs * 1.16, includeFontPadding: false, color: p.given ? c.given : c.user, ...fontFace(t.f.mono, p.given || p.ask ? '500' : '400') };
+  const valStyle = { fontSize: fs, lineHeight: fs * 1.16, includeFontPadding: false, color: p.given ? c.given : c.user, ...fontFace(t.f.mono, p.given ? '400' : '500') };
   return (
     <Animated.View style={{
       position: 'absolute', left: col * p.cs, top: r * p.cs, width: p.cs, height: p.cs, backgroundColor: bg,

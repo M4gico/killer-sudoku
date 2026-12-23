@@ -5,9 +5,9 @@ import { ScrollView, TextInput, View } from 'react-native';
 import { cageIndex, fmtTime, MAX_MISTAKES } from '@/games/killer/game';
 import { LEVEL_NAMES } from '@/games/killer/types';
 import { goHome } from '@/state/nav';
-import { clearHint, erase, hint, hintLess, input, setCageNote, showModal, toggleNotes, undo, unselect, useStore } from '@/state/store';
+import { clearHint, erase, hint, hintLess, input, NOTE_MAX, setCageNote, showModal, toggleNotes, undo, unselect, useStore } from '@/state/store';
 import { hairline } from '@/theme/tokens';
-import { GAME_INSET, useTheme } from '@/theme/useTheme';
+import { GAME_INSET, HEAD, useTheme } from '@/theme/useTheme';
 import { IconBack, IconBulb, IconClose, IconErase, IconMore, IconPencil, IconUndo } from './icons';
 import { BigBtn, Btn, Card, Kick, RoundBtn, T } from './ui';
 
@@ -25,7 +25,7 @@ export function GameHeader({ width }: { width: number }) {
   const daily = generating ? genDaily : !!G?.daily;
   const nm = generating ? 0 : G?.mistakes || 0, hints = G?.hints || 0;
   return (
-    <View style={{ width, height: 64, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <View style={{ width, height: HEAD, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <RoundBtn label="Retour à l'accueil" onPress={goHome}><IconBack color={t.c.ink} /></RoundBtn>
       <View style={{ alignItems: 'center', gap: 1 }}>
         <Kick>{daily ? 'Grille du jour' : 'Partie libre'} · {LEVEL_NAMES[generating || !G ? uiLevel : G.level]}</Kick>
@@ -150,54 +150,47 @@ export function HintCard() {
 }
 
 /* ---------- bloc-notes de la cage sélectionnée ----------
-   Une note libre par cage, dans G.cageNotes (sauvegardée avec la partie, jamais envoyée au serveur). */
-export function CageNotes({ onClose }: { onClose?: () => void }) {
-  const t = useTheme();
+   Une note libre par cage, dans G.cageNotes (sauvegardée avec la partie, jamais envoyée au serveur).
+   Téléphone : tiroir en bas de l'écran (NotesDrawer.tsx). Grand écran : carte à droite de la grille (CageNotes). */
+export function useCageNote() {
   const G = useStore(s => s.G);
   const sel = useStore(s => s.sel);
   const cageOf = useMemo(() => (G ? cageIndex(G.cages) : null), [G?.cages]);  // eslint-disable-line react-hooks/exhaustive-deps
   const k = sel >= 0 && cageOf ? cageOf[sel] : -1;
-  const cg = k >= 0 && G ? G.cages[k] : null;
-  const stored = (k >= 0 && G?.cageNotes?.[k]) || '';
+  const cage = k >= 0 && G ? G.cages[k] : null;
+  return { k, cage, note: (k >= 0 && G?.cageNotes?.[k]) || '', canWrite: !!cage && !G?.finished };
+}
+
+export function CageNotes() {
+  const t = useTheme();
+  const { k, cage, note, canWrite } = useCageNote();
   // le bloc suit la cage sélectionnée ; pendant la frappe, le texte tapé reste tel quel (brouillon). Le brouillon retient
-  // sa cage : sur tablette, toucher une autre case ne ferme pas le clavier, et la frappe continue dans l'autre note.
+  // sa cage : toucher une autre case ne ferme pas forcément le clavier, et la frappe continue dans l'autre note.
   const [draft, setDraft] = useState<{ k: number; text: string } | null>(null);
   const focused = draft !== null;
-  const text = draft?.k === k ? draft.text : stored;
-  const finished = !!G?.finished;
-  const canDel = k >= 0 && !!G && !finished && !!text;
+  const text = draft?.k === k ? draft.text : note;
   const del = () => { if (focused) setDraft({ k, text: '' }); setCageNote(k, ''); };
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 24 }}>
-        <Kick>Notes de la cage</Kick>
-        {cg ? (
-          <View style={{ backgroundColor: t.c.btn, borderRadius: 99, paddingVertical: 3, paddingHorizontal: 10 }}>
-            <T style={{ fontSize: 12, lineHeight: 16, fontWeight: '700', color: t.c.accent }}>Somme {cg.sum} · {cg.cells.length} case{cg.cells.length > 1 ? 's' : ''}</T>
-          </View>
-        ) : null}
-      </View>
+      <Kick>Notes de la cage</Kick>
       <T muted style={{ fontSize: 12.5, lineHeight: 17 }}>
-        {cg ? 'Combinaisons, pistes… gardé avec la partie, jamais envoyé.' : 'Sélectionne une case pour écrire des notes sur sa cage.'}
+        {cage ? 'Combinaisons, pistes… gardé avec la partie, jamais envoyé.' : 'Sélectionne une case pour écrire des notes sur sa cage.'}
       </T>
       <TextInput
         value={text}
         onChangeText={v => { setDraft({ k, text: v }); setCageNote(k, v); }}
-        onFocus={() => setDraft({ k, text: stored })} onBlur={() => setDraft(null)}
-        editable={!!cg && !finished} accessibilityLabel="Notes de la cage"
-        multiline maxLength={500} spellCheck={false} autoCorrect={false}
+        onFocus={() => setDraft({ k, text: note })} onBlur={() => setDraft(null)}
+        editable={canWrite} accessibilityLabel="Notes de la cage"
+        multiline maxLength={NOTE_MAX} spellCheck={false} autoCorrect={false}
         style={{
           height: 140, borderWidth: 1, borderRadius: t.r.btn, paddingVertical: 10, paddingHorizontal: 12,
           fontSize: 16, lineHeight: 22, fontFamily: t.f.body, color: t.c.ink, textAlignVertical: 'top',
           borderColor: focused ? t.c.accent : t.c.thin,
-          backgroundColor: cg ? t.c.cellbg : 'transparent', borderStyle: cg ? 'solid' : 'dashed',
+          backgroundColor: cage ? t.c.cellbg : 'transparent', borderStyle: cage ? 'solid' : 'dashed',
           ...({ outlineStyle: 'none' } as object)
         }}
       />
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <BigBtn kind="soft" height={46} label="Supprimer" disabled={!canDel} onPress={del} style={{ flex: 1 }} textStyle={{ color: t.c.err }} />
-        {onClose ? <BigBtn height={46} label="Fermer" onPress={onClose} style={{ flex: 2 }} /> : null}
-      </View>
+      <BigBtn kind="soft" height={46} label="Supprimer" disabled={!canWrite || !text} onPress={del} textStyle={{ color: t.c.err }} />
     </View>
   );
 }
