@@ -84,5 +84,5 @@ npm run lint         # expo lint
 ```
 
 Avant de dire qu'une tâche est finie : `npm test`, `npm run typecheck` et `npm run lint` doivent passer.
-Publication web : workflow manuel `.github/workflows/deploy-web.yml` (GitHub Pages doit être en source « GitHub Actions »).
+Publication web : automatique à chaque push sur `main`, `.github/workflows/deploy-web.yml` (GitHub Pages doit être en source « GitHub Actions »).
 Builds mobiles : EAS (`eas.json`). Lancer sur web / Android / iOS : [DEPLOY.md](DEPLOY.md).

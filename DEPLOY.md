@@ -71,8 +71,9 @@ npx expo serve                   # sert dist/ en local pour vérifier le résult
 Mise en ligne, faite par GitHub Actions ([.github/workflows/deploy-web.yml](.github/workflows/deploy-web.yml)) :
 
 1. Une fois : dépôt → **Settings → Pages** → Source : **GitHub Actions**.
-2. À chaque version : onglet **Actions** → « Publier le site web » → **Run workflow**. Il lance les tests,
-   exporte le site et le publie sur `https://<pseudo>.github.io/killer-sudoku/`.
+2. Ensuite, chaque push sur `main` lance les tests, exporte le site et le publie sur
+   `https://<pseudo>.github.io/killer-sudoku/`. Si un test échoue, le site en ligne ne change pas.
+   Pour relancer à la main : onglet **Actions** → « Publier le site web » → **Run workflow**.
 
 ---
 
