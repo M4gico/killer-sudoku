@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Duo — deux touches pour un regard</title>
+  <path fill="#121212" stroke="#FAFAF8" stroke-width="6" stroke-linejoin="round" d="M117 202Q117 219 100 219H51Q21 219 21 189V111Q21 81 50 81H57L40 56Q34 46 45 39L73 23Q84 17 89 29L117 82Z"/>
+  <path fill="#D71921" d="M126 84 145 22Q149 10 162 14L191 24Q202 28 197 40L178 84H191Q222 84 222 115V186Q222 216 192 216H143Q126 216 126 199Z"/>
+  <path stroke="#FAFAF8" stroke-width="16" stroke-linecap="round" d="M84 135V158M156 135V158"/>
+</svg>

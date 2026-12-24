@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Élan — oreilles dans le vent</title>
+  <path fill="#D71921" d="M89 103 20 85Q10 82 13 72L19 54Q22 45 32 48L90 67 62 32Q56 24 65 19L84 10Q91 7 97 14L152 83Q191 80 210 111L227 160Q235 187 203 194L100 218Q59 227 55 193L51 156Q47 121 89 103Z"/>
+  <path fill="#121212" d="M129 130 210 111L227 160Q228 164 228 169L144 189Q115 196 109 168 102 137 129 130Z"/>
+  <path stroke="#FAFAF8" stroke-width="12" stroke-linecap="round" d="M150 148 154 165M193 138 197 155"/>
+  <rect x="9" y="174" width="31" height="31" rx="9" fill="#D71921" transform="rotate(-13 24 189)"/>
+</svg>

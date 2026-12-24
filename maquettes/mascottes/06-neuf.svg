@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Neuf — le chiffre qui observe</title>
+  <path fill="#D71921" d="M75 199 119 151H99C51 151 30 126 30 87 30 41 59 18 115 18 168 18 203 36 203 85 203 111 195 130 175 155L126 215Q121 221 112 221H83Q68 221 68 211 68 206 75 199Z"/>
+  <rect x="64" y="54" width="104" height="65" rx="31" fill="#121212"/>
+  <path d="M108 76V96M144 76V96" fill="none" stroke="#FAFAF8" stroke-linecap="round" stroke-width="12"/>
+  <rect x="166" y="188" width="33" height="33" rx="5" fill="#D71921"/>
+</svg>

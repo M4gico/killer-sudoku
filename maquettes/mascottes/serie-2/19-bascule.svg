@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Bascule — touche en équilibre</title>
+  <g transform="translate(0 -7) rotate(15 120 122)">
+    <path fill="#121212" stroke="#FAFAF8" stroke-width="6" stroke-linejoin="round" d="M41 58Q44 35 71 35H169Q194 35 199 58L218 143Q225 178 191 178H49Q15 178 22 143Z"/>
+    <rect x="50" y="44" width="140" height="105" rx="25" fill="#D71921"/>
+    <path d="M97 84V106M146 84V106" fill="none" stroke="#FAFAF8" stroke-width="14" stroke-linecap="round"/>
+  </g>
+  <path fill="#D71921" d="M26 166Q30 156 41 161L75 176Q85 181 80 192L76 201Q72 211 61 206L27 191Q17 187 22 176ZM124 208Q124 198 135 198H170Q181 198 181 209V216Q181 226 170 226H135Q124 226 124 216Z"/>
+</svg>

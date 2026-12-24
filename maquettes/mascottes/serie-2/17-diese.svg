@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Dièse — la grille qui marche</title>
+  <g fill="#D71921" transform="translate(21 0) skewX(-10)">
+    <rect x="61" y="16" width="42" height="208" rx="11"/>
+    <rect x="137" y="16" width="42" height="208" rx="11"/>
+    <rect x="23" y="60" width="194" height="39" rx="11"/>
+    <rect x="23" y="141" width="194" height="39" rx="11"/>
+  </g>
+  <rect x="48" y="82" width="144" height="76" rx="28" fill="#121212"/>
+  <path stroke="#FAFAF8" stroke-linecap="round" stroke-width="14" d="M96 109V131M145 109V131"/>
+</svg>

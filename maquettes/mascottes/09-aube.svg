@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Aube — grue devant le soleil</title>
+  <circle cx="116" cy="99" r="85" fill="#D71921"/>
+  <path d="M121 153 126 222H150M135 152 165 174 125 197" fill="none" stroke="#FAFAF8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 172Q54 111 108 120L100 165 111 151Q87 168 55 176L68 163ZM176 42 233 60 163 59Z" fill="#FAFAF8" stroke="#FAFAF8" stroke-linejoin="round" stroke-width="6"/>
+  <g stroke="#121212" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M121 153 126 222H150M135 152 165 174 125 197"/>
+  </g>
+  <path fill="#FAFAF8" stroke="#121212" stroke-width="5" stroke-linejoin="round" d="M14 170C46 143 59 109 106 108 126 107 143 120 152 115 165 109 130 82 130 57 130 37 143 25 159 25 176 25 185 36 188 52L165 58C153 68 194 104 178 138 166 163 134 172 90 161Z"/>
+  <path fill="#121212" d="M176 42 233 60 163 59Q151 66 158 85C140 63 148 45 176 42Z"/>
+  <path fill="#D71921" d="M139 46Q143 27 161 29 174 30 180 41C162 36 151 37 139 46Z"/>
+  <circle fill="#FAFAF8" cx="168" cy="50" r="4"/>
+  <path fill="#121212" d="M12 172Q54 111 108 120 127 123 143 132 124 157 100 165L111 151Q87 168 55 176L68 163Z"/>
+  <path fill="#FAFAF8" d="M45 155Q83 122 121 132 84 134 45 155Z"/>
+</svg>

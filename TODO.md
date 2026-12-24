@@ -7,8 +7,8 @@
 - [ ] Système de connexion avec mdp
 - [ ] Refaire tutoriel
 - [x] Refaire design pop up
-- [x] Pour changer de tab, pouvoir slide vers les cotés (retiré : appui seulement)
-  - [x] Revoir curve et vitesse de déplacement
+- [x] Pour changer de tab, pouvoir slide vers les cotés
+  - [ ] Revoir curve et vitesse de déplacement
 - [ ] Comparer le joueur a lui-même a la fin d'une partie
 - [x] Animation de complétion et de fin de partie
 - [ ] Regarder pour le consentement au cookies
@@ -19,26 +19,29 @@
 - [x] Renvoyer sur la grille en question quand appuie sur "voir classement" a la fin d'une game 
 - [ ] Mieux montrer le même numéro dans la grille
 - [ ] Faire SFX
-- [x] Changer design navigation bottom bar
+- [ ] Changer design navigation bottom bar
 - [ ] Faire mascotte a la main et générer les variations avec ChatGPT
 - [ ] Régler les textes des pop up
+- [ ] Avoir uniquement un classement d'amis et non général
+- [ ] Rajouter grille 6x6
+- [ ] Grille du jour par difficulté ? 
 
 # General
 - [ ] Créer des graphiques qui permettent de track la rétention des joueurs et de récupérer des stats
-- [ ] Compte a rebours jusqu'à la prochaine grille du jour
-- [ ] Affichage série de jour
+- [x] Compte a rebours jusqu'à la prochaine grille du jour
+- [x] Affichage série de jour
 - [ ] Obtention joker chaque 2 semaines
 - [ ] Si louper un jour dans la streak, possibilité d'utiliser un joker
 - [ ] Page de stat personnelle (voir son évolution de temps pour assouvir son égo d'etre meileur)
-- [ ] Classement top 10
-- [ ] Comparer le joueur a lui-même a la fin de chaque partie
+- [x] Classement top 10
+- [x] Comparer le joueur a lui-même a la fin de chaque partie
     - [ ] Quand système d'amis, comparer a ses amis
 - [ ] Création de groupe privés pour se comparer entre tous
-- [ ] Animations de complétion et de fin de partie
+- [x] Animations de complétion et de fin de partie
 - [ ] Réfléchir système de partage
 - [ ] Pouvoir acheter theme et cosmétique (peut aussi les gagner en tryhardant le jeu)
 - [ ] Consentement aux cookies
-- [ ] Mettre la page de jeu statique et non scrollable
+- [x] Mettre la page de jeu statique et non scrollable
 
 # Design
 - [ ] Créer theme + moodboard

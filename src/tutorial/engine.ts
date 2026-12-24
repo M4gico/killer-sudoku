@@ -46,7 +46,7 @@ interface Step { title: string; beats: Beat[] }
 export const TUTO: Step[] = [
   { title: 'Une nouvelle partie', beats: [
     { text: `<p>Voici une partie de <b>Killer Sudoku</b>, comme quand tu lances une nouvelle partie.</p>
-        <p>Le but : remplir chaque case vide avec un chiffre de <b>1 à 9</b>. Les chiffres en gras sont donnés au départ.</p>`,
+        <p>Le but : remplir chaque case vide avec un chiffre de <b>1 à 9</b>. Les chiffres en gris sont donnés au départ.</p>`,
       anim: async () => { for (const i of TP.empty.slice().sort((a, b) => a - b)) { tPing(i); await tWait(30); } } },
     { text: `<p>Les traits épais découpent la grille en <b>9 lignes</b>, <b>9 colonnes</b> et <b>9 blocs</b> de 3×3 cases.</p>`,
       frame: tB(4), spot: tB(4),

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Retour — la touche Entrée</title>
+  <path fill="#D71921" d="M55 35H182Q208 35 208 61V154Q208 174 188 174H94Q74 174 74 154V127H55Q32 127 32 104V58Q32 35 55 35Z"/>
+  <path d="M109 165V197H87M171 165V197H193" fill="none" stroke="#D71921" stroke-linejoin="round" stroke-linecap="round" stroke-width="23"/>
+  <rect x="51" y="52" width="138" height="60" rx="25" fill="#121212"/>
+  <path stroke="#FAFAF8" stroke-width="12" stroke-linecap="round" d="M87 73V91M137 73V91"/>
+  <path d="M172 125V145H120M133 133 120 145 133 157" stroke="#FAFAF8" stroke-linecap="round" stroke-linejoin="round" stroke-width="8" fill="none"/>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Pli — lièvre aux oreilles de papier</title>
+  <g stroke="#121212" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#FAFAF8" d="M75 112 31 44Q26 34 37 34L75 37Q83 38 87 46L115 100Z"/>
+    <path fill="#FAFAF8" d="M47 125 102 95Q123 84 145 93L189 114Q202 120 202 136V172Q202 187 188 194L134 220Q118 227 99 219L47 195Q34 189 34 174V144Q34 132 47 125Z"/>
+    <path fill="#D71921" d="M132 100 149 23Q152 12 161 19L192 46Q198 51 196 60L181 133Q179 144 170 136Z"/>
+    <path fill="none" d="M181 133 169 66 150 22" stroke-width="6"/>
+    <path d="M58 148V159M115 154V165" stroke-width="11"/>
+    <path d="M77 172 89 184M89 172 77 184" stroke-width="6"/>
+  </g>
+  <g fill="#D71921">
+    <circle cx="158" cy="177" r="4"/>
+    <circle cx="172" cy="170" r="4"/>
+    <circle cx="186" cy="163" r="4"/>
+  </g>
+</svg>

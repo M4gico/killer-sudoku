@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Pas — touche en marche</title>
+  <path fill="#D71921" d="M66 141H103V180Q103 187 97 192L68 216Q60 222 54 215L41 199Q35 192 43 186L66 169ZM135 150H171V183H189Q201 183 201 196V206Q201 216 191 216H145Q135 216 135 206Z"/>
+  <g stroke="#121212" stroke-width="9" stroke-linejoin="round">
+    <path fill="#D71921" d="M32 72Q33 62 47 57L132 27Q142 24 152 29L196 53Q205 58 206 70L216 130Q218 142 206 147L116 182Q105 186 96 181L31 149Q21 144 23 132Z"/>
+    <path fill="#FAFAF8" d="M43 76Q23 66 47 57L132 27Q142 24 152 29L196 53Q215 63 193 71L116 101Q106 105 96 101Z"/>
+    <path stroke-linecap="round" d="M106 104V182"/>
+  </g>
+  <path stroke="#FAFAF8" stroke-linecap="round" stroke-width="13" d="M139 124V141M183 107V124"/>
+</svg>

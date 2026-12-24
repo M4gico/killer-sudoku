@@ -6,6 +6,10 @@ recherchée, les choix retenus et ceux écartés. Les valeurs exactes vivent dan
 
 ## 1. L'intention
 
+Sudok s'adresse aux **18-30 ans**. Le sudoku garde l'image d'un jeu de personnes âgées, celui de la page des
+jeux du journal : l'app veut lui donner un **visage jeune**, pour qu'on y joue comme à n'importe quelle app
+moderne. Chaque choix visuel, chaque texte et chaque fonctionnalité se juge aussi à cette aune.
+
 Le but n'était pas de réorganiser l'interface, mais de lui donner une **signature propre**, comme
 Nothing a la sienne alors que ses produits sont des objets numériques comme les autres : une police, des
 arrondis, une couleur, une matière qu'on reconnaît sans voir le logo.
@@ -217,6 +221,7 @@ clignote et les textes glissent. Rien ne bouge en continu pour décorer.
 - Vérifier chaque ajout en clair et en sombre.
 - Mettre en chasse fixe tout ce qui est un nombre (temps, rang, compteur).
 - Garder le rouge pour ce qui demande l'attention du joueur.
+- Se demander si un joueur de 18 à 30 ans y reconnaîtrait une app d'aujourd'hui.
 
 À éviter :
 

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Touche — la case en marche</title>
+  <g stroke="#121212" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#D71921" d="M81 149V176L53 191Q45 194 51 203L63 217Q67 222 76 216L106 195Q112 191 112 182V157ZM137 168V204Q137 215 147 215H185Q193 215 193 207V200Q193 188 181 188H169V156Z"/>
+    <path fill="#D71921" d="M39 74Q40 65 51 61L134 31Q141 28 150 34L192 61Q198 65 199 73L211 132Q213 143 202 149L116 186Q108 189 100 185L36 151Q27 146 29 134Z"/>
+    <path fill="#FAFAF8" d="M47 81Q32 72 50 64L131 33Q142 28 153 35L192 61Q206 71 188 78L115 108Q106 112 96 107Z"/>
+    <path fill="none" d="M106 111 108 185"/>
+    <path stroke="#FAFAF8" stroke-width="11" d="M138 131V143M179 114V126"/>
+  </g>
+  <g fill="#121212" transform="matrix(.96 -.38 .82 .45 120 70)">
+    <circle cx="-24" cy="-24" r="6"/><circle cy="-24" r="6"/><circle cx="24" cy="-24" r="6"/>
+    <circle cx="-24" r="6"/><rect x="-9" y="-9" width="18" height="18" fill="#D71921"/><circle cx="24" r="6"/>
+    <circle cx="-24" cy="24" r="6"/><circle cy="24" r="6"/><circle cx="24" cy="24" r="6"/>
+  </g>
+</svg>

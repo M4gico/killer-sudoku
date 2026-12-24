@@ -136,7 +136,7 @@ function NameModal() {
           <Body>Tu veux voir comment ça marche ? Un petit tutoriel animé t&apos;explique les règles du Killer Sudoku, pas à pas.</Body>
         </View>
         <Row>
-          <MBtn label="Non merci" onPress={() => { closeModal(); toast('Le tutoriel reste disponible dans le menu « ··· » d\'une partie'); }} />
+          <MBtn label="Non merci" onPress={() => { closeModal(); toast('Le tutoriel reste disponible dans les réglages'); }} />
           <MBtn level="info" label="Voir le tutoriel" onPress={() => { closeModal(); openTuto(); }} />
         </Row>
       </Shell>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Veille — lapin à visière</title>
+  <g fill="#D71921">
+    <path d="M77 113 42 46Q39 39 46 34L70 20Q77 16 81 24L115 101ZM127 103 146 20Q148 11 157 13L184 20Q192 22 190 30L172 111Z"/>
+    <rect x="34" y="82" width="172" height="124" rx="45"/>
+    <rect x="58" y="180" width="43" height="45" rx="12"/>
+    <rect x="139" y="180" width="43" height="45" rx="12"/>
+  </g>
+  <rect x="52" y="108" width="136" height="69" rx="31" fill="#121212"/>
+  <path stroke="#FAFAF8" stroke-width="12" stroke-linecap="round" d="M92 133V151M144 133V151"/>
+  <path stroke="#FAFAF8" stroke-width="7" d="M162 32 157 54"/>
+</svg>

@@ -181,6 +181,7 @@ export function SettingsSheet() {
         <T style={{ fontSize: 15 }}>Thème</T>
         <Seg<ThemeOpt> items={[{ key: 'auto', label: 'Auto' }, { key: 'light', label: 'Clair' }, { key: 'dark', label: 'Sombre' }]} value={opts.theme} onChange={setTheme} itemStyle={item} />
       </View>
+      <View style={{ marginTop: 6 }}><SheetRow label="Revoir le tutoriel" right="›" onPress={openTuto} /></View>
       {/* build debug : essai en direct sur la grille, il faut une partie ouverte */}
       {__DEV__ ? <View style={{ marginTop: 6, gap: 6 }}>
         <SheetRow label="Apparence de la grille" disabled={!hasGame} right={hasGame ? '›' : 'lance une partie'} onPress={() => { goGame(); showModal('selection'); }} />

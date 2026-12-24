@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Cage — gardien des sommes</title>
+  <path fill="#121212" stroke="#FAFAF8" stroke-width="6" stroke-linejoin="round" d="M26 208V61Q26 26 61 26H108Q141 26 141 59V100H181Q214 100 214 133V207Q214 220 202 214L169 194 135 214Q129 218 123 214L90 194 50 215Q26 226 26 208Z"/>
+  <path fill="none" stroke="#FAFAF8" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 14" d="M45 181V63Q45 45 63 45H105Q122 45 122 62V119H177Q195 119 195 137V178"/>
+  <rect x="157" y="26" width="57" height="57" rx="13" fill="#D71921"/>
+  <path fill="#FAFAF8" fill-rule="evenodd" d="M181 36H190Q199 36 199 45V63Q199 73 189 73H174V65H188Q191 65 191 62V59H181Q172 59 172 50V45Q172 36 181 36ZM183 43Q180 43 180 46V49Q180 52 183 52H191V46Q191 43 188 43Z"/>
+  <path stroke="#FAFAF8" stroke-width="13" stroke-linecap="round" d="M71 83V100M100 83V100"/>
+</svg>

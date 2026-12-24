@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Revers — lapin à l’oreille rabattue</title>
+  <g stroke="#121212" stroke-width="9" stroke-linejoin="round">
+    <path fill="#FAFAF8" d="M66 89 48 34Q45 23 56 21L84 16Q96 14 98 27L109 86H163Q202 86 202 126V176Q202 212 167 212H73Q38 212 38 176V126Q38 97 66 89Z"/>
+    <path fill="#D71921" d="M128 86 144 45Q148 33 161 36L199 45Q211 48 211 60V97Q211 108 200 106L169 99Q161 97 161 86Z"/>
+    <path d="M161 86 166 62" fill="none" stroke-linecap="round"/>
+  </g>
+  <rect x="58" y="119" width="124" height="61" rx="28" fill="#D71921"/>
+  <path stroke="#FAFAF8" stroke-linecap="round" stroke-width="13" d="M92 141V158M141 141V158"/>
+</svg>

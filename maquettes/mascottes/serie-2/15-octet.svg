@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Octet — lapin en pixels</title>
+  <g transform="scale(10)">
+    <path fill="#D71921" d="M4 3H8V5H9V7H10V9H13V5H14V2H18V6H17V9H20V10H21V12H22V19H20V21H18V22H14V20H10V22H6V21H4V19H2V12H3V10H4V9H6V8H5V6H4Z"/>
+    <path fill="#121212" d="M6 11H18V12H20V17H18V18H6V17H4V12H6Z"/>
+    <path fill="#FAFAF8" d="M8 13H10V16H8ZM14 13H16V16H14Z"/>
+  </g>
+</svg>

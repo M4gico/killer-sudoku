@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <title>Clic — lapin en forme de touche</title>
+  <path fill="#D71921" d="M56 88 39 42Q36 34 44 31L71 21Q80 18 83 27L103 82H128L143 22Q145 13 154 15L184 23Q192 25 190 34L186 50 173 47 170 60 183 63 176 88Q190 94 194 113L213 194Q218 216 196 216H153Q142 216 142 205V194H98V205Q98 216 87 216H44Q22 216 27 194L46 113Q49 97 56 88Z"/>
+  <rect x="57" y="106" width="126" height="65" rx="26" fill="#121212"/>
+  <path d="M95 129V148M145 129V148" stroke="#FAFAF8" stroke-linecap="round" stroke-width="13"/>
+</svg>

@@ -7,6 +7,12 @@ base de code produit la version web. D'autres jeux basés sur le sudoku viendron
 L'app est le portage à l'identique de l'ancien site `index.html` (un seul fichier, retiré du dépôt ; il reste dans
 l'historique git : `git show 3846a79:index.html`).
 
+## Public visé
+
+L'app vise les **18-30 ans**. Le but est de donner au sudoku un visage jeune : on doit y jouer comme à une app moderne,
+pas comme à un jeu réservé aux personnes âgées. Tout choix d'interface, de texte ou de fonctionnalité se juge à cette
+aune (détails dans [DESIGN.md](DESIGN.md)).
+
 ## Organisation
 
 - `src/app/` : écrans (Expo Router). `(tabs)/` = Jouer (`index.tsx`), Classement, Profil ; `partie.tsx` = la partie, plein écran
